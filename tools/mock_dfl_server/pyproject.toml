@@ -1,0 +1,11 @@
+[project]
+name = "dfl-mock-server"
+version = "0.1.0"
+description = "Mock DeepFaceLive remote server (mDNS + TCP JSON control + bidirectional UDP H.264) for verifying video streaming with DeepFaceLive-Remote Qt client"
+requires-python = ">=3.10"
+dependencies = [
+    "av>=14.0.0",
+    "numpy>=1.24.0",
+    "opencv-python-headless>=4.8.0",
+    "zeroconf>=0.132.0",
+]

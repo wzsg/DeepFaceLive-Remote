@@ -1,33 +1,33 @@
 # DeepFaceLive Remote
 
-Cross-platform C++20 + Qt 6 Quick (QML) desktop application using official Qt 6 binaries and `vcpkg` (manifest mode) for third-party C++ dependencies.
+Cross-platform C++20 + Qt 6 Quick (QML) LAN video streaming client with **mDNS auto-discovery**, **TCP JSON control**, and **single-port bidirectional UDP raw H.264 (OpenH264)** transport.
+
+Includes a standalone Python mock server (`tools/mock_dfl_server/`) for end-to-end verification of real-time video reception, frame modification, and low-latency H.264 return streaming before integrating into `DeepFaceLive`.
+
+## Architecture
+
+- **Service Discovery (`mDNS`)**: `_dflremote._tcp.local.` (`zeroconf` on Python server, `mjansson/mdns` across active LAN interfaces on C++ client)
+- **Control Channel (`TCP`, default `9000`)**: Newline-delimited JSON handshake, session binding, stream config (`width`, `height`, `fps`, `bitrate_kbps`), live effect switching, 1s `ping`/`pong` RTT measurement, and `request_idr` recovery
+- **Media Channel (`UDP`, default `9001`, single-port bidirectional)**:
+  - 20-byte Big-Endian packet header + `<= 1380`-byte H.264 Annex-B slice chunks (`<= 1400` bytes total, no IP fragmentation)
+  - Zero-B-frame Constrained Baseline H.264 (`OpenH264` on C++ client, `PyAV / libx264 zerolatency` on Python server)
+  - 3-slot sliding-window frame reassembler with gap detection and immediate PLI (`UDP_REQ_IDR`) keyframe recovery (zero mosaic/corruption on packet loss)
 
 ## Prerequisites
 
 - **CMake** >= 3.21
 - **C++20 compiler** (MSVC 2022/2026 on Windows, GCC/Clang on Linux, Apple Clang on macOS)
-- **Qt 6.8+** (official prebuilt SDK with `Quick` and `QuickControls2`)
-- **vcpkg** with `VCPKG_ROOT` environment variable configured
+- **Qt 6.8+** with `Quick`, `QuickControls2`, `Multimedia`, `Network`
+- **vcpkg** (`VCPKG_ROOT` set; installs `openh264`, `mdns`, `nlohmann-json` automatically via manifest mode)
+- **uv** (for running the Python mock server in `tools/mock_dfl_server`)
 
-## Environment Variables
-
-- `VCPKG_ROOT`: path to standalone `vcpkg` clone (e.g. `C:\Users\<user>\vcpkg` on Windows, `~/vcpkg` on Linux/macOS)
-- `Qt6_DIR`: path to Qt6 CMake config directory (e.g. `C:\Qt\6.8.3\msvc2022_64\lib\cmake\Qt6`), or pass `-DCMAKE_PREFIX_PATH=/path/to/Qt/6.8.3/<kit>`
-
-## Build
+## Build C++ Qt Quick Client
 
 ### Windows (Visual Studio 2026)
 
 ```powershell
 cmake --preset windows-vs2026
 cmake --build --preset windows-vs2026-release
-```
-
-### Windows (Ninja, from VS Developer Prompt)
-
-```powershell
-cmake --preset windows-ninja-release
-cmake --build --preset windows-ninja-release
 ```
 
 ### Linux / macOS
@@ -37,10 +37,20 @@ cmake --preset linux-release   # or macos-release
 cmake --build --preset linux-release
 ```
 
-## Adding Third-Party C++ Libraries
+## Run End-to-End Streaming Demo
 
-Add dependencies to `vcpkg.json` (do **not** add `qt*` packages here; Qt 6 is provided externally):
+1. **Start the Python Mock Server**:
+   ```powershell
+   uv run --project tools/mock_dfl_server python tools/mock_dfl_server/server.py
+   ```
+2. **Launch the Qt Quick Client**:
+   ```powershell
+   .\build\windows-vs2026\Release\DeepFaceLiveRemote.exe
+   ```
+   - The client automatically discovers `DeepFaceLive-MockServer` over mDNS and fills in the LAN IP & port.
+   - Choose **Synthetic Test Pattern** or any physical **Webcam**, click **Connect & Stream**, and switch **Server Effect** (`hud_swap_sim`, `split_compare`, `neon_edges`) live!
 
-```powershell
-vcpkg add port fmt spdlog nlohmann-json
-```
+3. **Automated CLI Self-Test**:
+   ```powershell
+   .\build\windows-vs2026\Release\DeepFaceLiveRemote.exe --self-test --log-file self-test.log
+   ```

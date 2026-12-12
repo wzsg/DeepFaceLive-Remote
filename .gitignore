@@ -4,9 +4,17 @@
 /cmake-build-*/
 vcpkg_installed/
 compile_commands.json
+*.log
 
 # Local CMake user presets
 CMakeUserPresets.json
+
+# Python virtual environments & caches
+.venv/
+**/.venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
 
 # Compiled binaries and libraries
 *.o

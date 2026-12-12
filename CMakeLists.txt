@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 project(DeepFaceLiveRemote
     VERSION 0.1.0
-    DESCRIPTION "Cross-platform C++ and Qt 6 Quick application"
+    DESCRIPTION "Cross-platform C++ and Qt 6 Quick remote H.264 streaming client"
     LANGUAGES CXX
 )
 
@@ -13,14 +13,48 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 option(DFL_DEPLOY_ON_BUILD "Run windeployqt after building on Windows" ON)
 
 find_package(Qt6 6.8 REQUIRED COMPONENTS
+    Core
+    Gui
+    Network
+    Multimedia
     Quick
     QuickControls2
 )
+
+find_package(nlohmann_json CONFIG REQUIRED)
+find_path(MDNS_INCLUDE_DIRS "mdns.h" REQUIRED)
+find_path(OPENH264_INCLUDE_DIRS "wels/codec_api.h" REQUIRED)
+find_library(OPENH264_LIBRARY_RELEASE NAMES openh264 PATH_SUFFIXES lib REQUIRED)
+find_library(OPENH264_LIBRARY_DEBUG NAMES openh264 PATH_SUFFIXES debug/lib lib)
+
+add_library(openh264_imported UNKNOWN IMPORTED)
+set_target_properties(openh264_imported PROPERTIES
+    IMPORTED_LOCATION "${OPENH264_LIBRARY_RELEASE}"
+    IMPORTED_LOCATION_RELEASE "${OPENH264_LIBRARY_RELEASE}"
+    IMPORTED_LOCATION_RELWITHDEBINFO "${OPENH264_LIBRARY_RELEASE}"
+    IMPORTED_LOCATION_MINSIZEREL "${OPENH264_LIBRARY_RELEASE}"
+    INTERFACE_INCLUDE_DIRECTORIES "${OPENH264_INCLUDE_DIRS}"
+)
+if(OPENH264_LIBRARY_DEBUG)
+    set_target_properties(openh264_imported PROPERTIES
+        IMPORTED_LOCATION_DEBUG "${OPENH264_LIBRARY_DEBUG}"
+    )
+endif()
 
 qt_standard_project_setup(REQUIRES 6.8)
 
 qt_add_executable(DeepFaceLiveRemote
     src/main.cpp
+    src/Protocol.h
+    src/Protocol.cpp
+    src/H264Codec.h
+    src/H264Codec.cpp
+    src/MdnsDiscovery.h
+    src/MdnsDiscovery.cpp
+    src/VideoCaptureSource.h
+    src/VideoCaptureSource.cpp
+    src/RemoteStreamClient.h
+    src/RemoteStreamClient.cpp
 )
 
 set_source_files_properties(qml/Main.qml PROPERTIES
@@ -39,10 +73,12 @@ qt_add_qml_module(DeepFaceLiveRemote
 
 target_include_directories(DeepFaceLiveRemote PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
+    "${MDNS_INCLUDE_DIRS}"
 )
 
 target_compile_definitions(DeepFaceLiveRemote PRIVATE
     APP_VERSION="${PROJECT_VERSION}"
+    NOMINMAX
 )
 
 target_compile_options(DeepFaceLiveRemote PRIVATE
@@ -51,8 +87,15 @@ target_compile_options(DeepFaceLiveRemote PRIVATE
 )
 
 target_link_libraries(DeepFaceLiveRemote PRIVATE
+    Qt6::Core
+    Qt6::Gui
+    Qt6::Network
+    Qt6::Multimedia
     Qt6::Quick
     Qt6::QuickControls2
+    nlohmann_json::nlohmann_json
+    openh264_imported
+    $<$<PLATFORM_ID:Windows>:ws2_32 iphlpapi>
 )
 
 set_target_properties(DeepFaceLiveRemote PROPERTIES
@@ -75,7 +118,7 @@ if(WIN32 AND DFL_DEPLOY_ON_BUILD)
                     --no-translations
                     --no-compiler-runtime
                     "$<TARGET_FILE:DeepFaceLiveRemote>"
-                COMMENT "Deploying Qt Quick runtime for DeepFaceLiveRemote..."
+                COMMENT "Deploying Qt Quick & Multimedia runtime for DeepFaceLiveRemote..."
             )
         endif()
     endif()

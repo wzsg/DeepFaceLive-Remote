@@ -1,6 +1,128 @@
+#include "MdnsDiscovery.h"
+#include "RemoteStreamClient.h"
+#include "VideoCaptureSource.h"
+
+#include <QCommandLineParser>
+#include <QFile>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQuickStyle>
+#include <QTextStream>
+#include <QTimer>
+#include <QVideoSink>
+
+namespace {
+
+void appendLogLine(const QString &logPath, const QString &msg)
+{
+    if (logPath.isEmpty()) {
+        return;
+    }
+    QFile f(logPath);
+    if (f.open(QIODevice::WriteOnly | QIODevice::Append | QIODevice::Text)) {
+        QTextStream ts(&f);
+        ts << msg << '\n';
+        ts.flush();
+    }
+}
+
+int runHeadlessSelfTest(QGuiApplication &app,
+                        const QString &fallbackHost,
+                        int fallbackPort,
+                        const QString &logPath)
+{
+    appendLogLine(logPath, QStringLiteral("[SELF-TEST] Starting components..."));
+    dfl::MdnsDiscovery mdns;
+    dfl::VideoCaptureSource capture;
+    dfl::RemoteStreamClient client;
+    QVideoSink dummyRemoteSink;
+    int remoteSinkFrames = 0;
+
+    QObject::connect(&dummyRemoteSink,
+                     &QVideoSink::videoFrameChanged,
+                     &app,
+                     [&remoteSinkFrames](const QVideoFrame &vf) {
+                         if (vf.isValid()) {
+                             ++remoteSinkFrames;
+                         }
+                     });
+
+    client.setRemoteVideoSink(&dummyRemoteSink);
+    QObject::connect(&capture,
+                     &dfl::VideoCaptureSource::frameCaptured,
+                     &client,
+                     &dfl::RemoteStreamClient::submitVideoFrame);
+
+    capture.configure(0, 1280, 720, 30);
+    capture.start();
+
+    // After mDNS scan finishes, connect to discovered server (or fallback endpoint)
+    QObject::connect(&mdns, &dfl::MdnsDiscovery::scanningChanged, &app, [&]() {
+        if (mdns.isScanning()) {
+            return;
+        }
+        QString targetHost = fallbackHost;
+        int targetPort = fallbackPort;
+        const bool mdnsFound = !mdns.services().empty();
+        if (mdnsFound) {
+            targetHost = mdns.services().front().hostAddress;
+            targetPort = mdns.services().front().tcpPort;
+            appendLogLine(logPath,
+                          QStringLiteral("[SELF-TEST] mDNS discovered '%1' at %2:%3 (UDP:%4)")
+                              .arg(mdns.services().front().serverName, targetHost)
+                              .arg(targetPort)
+                              .arg(mdns.services().front().udpPort));
+        } else {
+            appendLogLine(
+                logPath,
+                QStringLiteral("[SELF-TEST] mDNS found 0 services; using fallback %1:%2")
+                    .arg(targetHost)
+                    .arg(targetPort));
+        }
+
+        client.updateStreamConfig(1280, 720, 30, 4000);
+        client.connectToServer(targetHost, targetPort, 30, 4000);
+    });
+
+    appendLogLine(logPath, QStringLiteral("[SELF-TEST] Launching mDNS scan..."));
+    mdns.startScan(1200);
+
+    // Switch remote effect mode mid-stream to verify live control channel
+    QTimer::singleShot(2600, &app, [&]() {
+        appendLogLine(logPath, QStringLiteral("[SELF-TEST] Switching effect mode -> split_compare"));
+        client.setEffectMode(QStringLiteral("split_compare"));
+    });
+
+    // Evaluate results at t = 4.8s
+    QTimer::singleShot(4800, &app, [&]() {
+        const auto st = client.mediaStats();
+        appendLogLine(
+            logPath,
+            QStringLiteral("[SELF-TEST] RESULT connected=%1 tx_frames=%2 rx_frames=%3 "
+                           "sink_frames=%4 tx_fps=%5 rx_fps=%6 rtt_ms=%7 video_latency_ms=%8 "
+                           "dropped=%9 status='%10'")
+                .arg(client.isConnected() ? 1 : 0)
+                .arg(st.txFrames)
+                .arg(st.rxFrames)
+                .arg(remoteSinkFrames)
+                .arg(st.txFps, 0, 'f', 1)
+                .arg(st.rxFps, 0, 'f', 1)
+                .arg(client.rttMs())
+                .arg(st.videoLatencyMs)
+                .arg(st.droppedFrames)
+                .arg(client.statusText()));
+
+        capture.stop();
+        client.disconnectFromServer();
+
+        const bool pass = (st.txFrames >= 40 && st.rxFrames >= 30 && remoteSinkFrames >= 30);
+        app.exit(pass ? 0 : 2);
+    });
+
+    return app.exec();
+}
+
+} // namespace
 
 int main(int argc, char *argv[])
 {
@@ -10,6 +132,34 @@ int main(int argc, char *argv[])
 #ifdef APP_VERSION
     app.setApplicationVersion(QStringLiteral(APP_VERSION));
 #endif
+
+    QCommandLineParser parser;
+    parser.addHelpOption();
+    QCommandLineOption selfTestOpt(
+        QStringLiteral("self-test"),
+        QStringLiteral("Run automated mDNS + bidirectional H.264 streaming verification."));
+    QCommandLineOption hostOpt(QStringLiteral("host"),
+                               QStringLiteral("Fallback server host."),
+                               QStringLiteral("host"),
+                               QStringLiteral("127.0.0.1"));
+    QCommandLineOption portOpt(QStringLiteral("port"),
+                               QStringLiteral("Fallback server TCP port."),
+                               QStringLiteral("port"),
+                               QStringLiteral("9000"));
+    QCommandLineOption logFileOpt(QStringLiteral("log-file"),
+                                  QStringLiteral("Self-test output log file."),
+                                  QStringLiteral("path"),
+                                  QString());
+    parser.addOption(selfTestOpt);
+    parser.addOption(hostOpt);
+    parser.addOption(portOpt);
+    parser.addOption(logFileOpt);
+    parser.parse(app.arguments());
+
+    if (parser.isSet(selfTestOpt)) {
+        return runHeadlessSelfTest(
+            app, parser.value(hostOpt), parser.value(portOpt).toInt(), parser.value(logFileOpt));
+    }
 
     if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE")) {
         QQuickStyle::setStyle(QStringLiteral("Fusion"));
