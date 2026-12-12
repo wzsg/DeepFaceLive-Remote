@@ -14,6 +14,15 @@ option(DFL_DEPLOY_ON_BUILD "Run windeployqt after building on Windows" ON)
 
 find_package(Threads REQUIRED)
 
+# Xcode 26+ removed legacy Carbon AGL.framework; pre-define WrapOpenGL::WrapOpenGL on macOS
+# so Qt 6.8's FindWrapOpenGL.cmake short-circuits without injecting `-framework AGL`.
+if(APPLE AND NOT TARGET WrapOpenGL::WrapOpenGL)
+    add_library(WrapOpenGL::WrapOpenGL INTERFACE IMPORTED)
+    set_target_properties(WrapOpenGL::WrapOpenGL PROPERTIES
+        INTERFACE_LINK_LIBRARIES "-framework OpenGL"
+    )
+endif()
+
 find_package(Qt6 6.8 REQUIRED COMPONENTS
     Core
     Gui
@@ -24,13 +33,19 @@ find_package(Qt6 6.8 REQUIRED COMPONENTS
     LinguistTools
 )
 
-# Xcode 26+ removed legacy Carbon AGL.framework while Qt 6.8's FindWrapOpenGL still appends "-framework AGL".
-if(APPLE AND TARGET WrapOpenGL::WrapOpenGL)
-    get_target_property(_wrap_ogl_libs WrapOpenGL::WrapOpenGL INTERFACE_LINK_LIBRARIES)
-    if(_wrap_ogl_libs)
-        list(REMOVE_ITEM _wrap_ogl_libs "-framework AGL")
-        set_target_properties(WrapOpenGL::WrapOpenGL PROPERTIES INTERFACE_LINK_LIBRARIES "${_wrap_ogl_libs}")
-    endif()
+if(APPLE)
+    foreach(_qt_tgt IN ITEMS WrapOpenGL::WrapOpenGL Qt6::Gui Qt6::OpenGL Qt6::Quick Qt6::Multimedia)
+        if(TARGET ${_qt_tgt})
+            get_target_property(_qt_libs ${_qt_tgt} INTERFACE_LINK_LIBRARIES)
+            if(_qt_libs)
+                string(REGEX REPLACE "(^|;)-framework;AGL(;|$)" ";" _qt_libs "${_qt_libs}")
+                string(REGEX REPLACE "-framework AGL" "" _qt_libs "${_qt_libs}")
+                string(REGEX REPLACE "[^;]*AGL\\.framework[^;]*" "" _qt_libs "${_qt_libs}")
+                list(REMOVE_DUPLICATES _qt_libs)
+                set_target_properties(${_qt_tgt} PROPERTIES INTERFACE_LINK_LIBRARIES "${_qt_libs}")
+            endif()
+        endif()
+    endforeach()
 endif()
 
 find_package(nlohmann_json CONFIG REQUIRED)

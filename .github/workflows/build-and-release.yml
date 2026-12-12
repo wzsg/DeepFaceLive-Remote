@@ -245,6 +245,7 @@ jobs:
           cp build/linux-release/DeepFaceLiveRemote AppDir/usr/bin/
           cp packaging/deepfacelive-remote.desktop AppDir/
           cp packaging/deepfacelive-remote.svg AppDir/
+          cp packaging/deepfacelive-remote.svg AppDir/.DirIcon
 
           # Copy essential Qt6 plugins
           for pdir in platforms xcbglintegrations wayland-decoration-client wayland-graphics-integration-client multimedia imageformats iconengines tls networkinformation; do
