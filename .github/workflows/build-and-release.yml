@@ -320,7 +320,7 @@ jobs:
           if [ "${GITHUB_REF_TYPE:-}" = "tag" ]; then
             VERSION="${GITHUB_REF_NAME#v}"
           else
-            VERSION="$(grep -E 'DFL_EFFECTIVE_VERSION "[0-9]+\.[0-9]+\.[0-9]+"' CMakeLists.txt | head -n1 | tr -d '"' | awk '{print $2}')"
+            VERSION="$(grep -oE 'DFL_EFFECTIVE_VERSION "[0-9]+\.[0-9]+\.[0-9]+"' CMakeLists.txt | head -n1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')"
           fi
           mkdir -p deb_pkg/DEBIAN deb_pkg/opt/DeepFaceLiveRemote deb_pkg/usr/bin deb_pkg/usr/share/applications deb_pkg/usr/share/icons/hicolor/scalable/apps
           cp -a AppDir/usr/* deb_pkg/opt/DeepFaceLiveRemote/
