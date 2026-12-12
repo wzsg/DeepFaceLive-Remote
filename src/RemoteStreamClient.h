@@ -181,7 +181,7 @@ private:
     int m_remoteUdpPort = 9001;
     QString m_lastError;
     QString m_remoteServerName;
-    QString m_effectMode = QStringLiteral("merged_or_source");
+    QString m_effectMode = QStringLiteral("swapped");
     int m_rttMs = 0;
     MediaStatsSnapshot m_stats;
 };

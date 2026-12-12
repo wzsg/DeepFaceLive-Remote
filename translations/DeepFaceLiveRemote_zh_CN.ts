@@ -16,10 +16,6 @@
         <translation>仅原始画面</translation>
     </message>
     <message>
-        <source>Swapped Face (Auto)</source>
-        <translation>换脸画面 (自动回退)</translation>
-    </message>
-    <message>
         <source>LAN Server (mDNS):</source>
         <translation>局域网服务端 (mDNS)：</translation>
     </message>
@@ -230,6 +226,14 @@
     <message>
         <source>Frames (TX / RX / Dropped)</source>
         <translation>累计帧数 (发送 / 接收 / 丢帧)</translation>
+    </message>
+    <message>
+        <source>Swapped (Fallback Source)</source>
+        <translation>换脸合成 (无脸回退原画)</translation>
+    </message>
+    <message>
+        <source>Swapped</source>
+        <translation>仅换脸画面</translation>
     </message>
 </context>
 <context>

@@ -610,6 +610,14 @@ void RemoteStreamClient::handleJsonMessage(const QByteArray &line)
         const uint32_t sentTs = msg.value("client_ts_ms", 0U);
         const uint32_t nowTs = monotonicMs32();
         m_rttMs = std::clamp(static_cast<int>(nowTs - sentTs), 0, 5000);
+        const std::string srvEffect = msg.value("effect_mode", "");
+        if (!srvEffect.empty()) {
+            const QString qMode = QString::fromStdString(srvEffect);
+            if (m_effectMode != qMode) {
+                m_effectMode = qMode;
+                emit stateChanged();
+            }
+        }
         emit telemetryChanged();
     } else if (type == "request_idr") {
         if (m_worker) {

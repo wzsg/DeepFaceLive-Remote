@@ -38,11 +38,13 @@ ApplicationWindow {
 
     function returnViewLabel(modeKey) {
         var _lang = AppController.currentLanguage
+        if (modeKey === "merged_or_source")
+            return qsTr("Swapped (Fallback Source)")
         if (modeKey === "split_compare")
             return qsTr("Source + Swapped Split")
         if (modeKey === "source_only")
             return qsTr("Source Only")
-        return qsTr("Swapped Face (Auto)")
+        return qsTr("Swapped")
     }
 
     function applySettings() {
@@ -533,13 +535,26 @@ ApplicationWindow {
                                     Layout.fillWidth: true
                                     implicitHeight: 28
                                     font.pixelSize: 11
-                                    model: ["merged_or_source", "split_compare", "source_only"]
+                                    model: ["swapped", "merged_or_source", "split_compare", "source_only"]
                                     displayText: root.returnViewLabel(currentText)
                                     delegate: ItemDelegate {
                                         width: effectCombo.width
                                         font.pixelSize: 11
                                         text: root.returnViewLabel(modelData)
                                         highlighted: effectCombo.highlightedIndex === index
+                                    }
+                                    Component.onCompleted: {
+                                        var idx = model.indexOf(AppController.effectMode)
+                                        if (idx >= 0)
+                                            currentIndex = idx
+                                    }
+                                    Connections {
+                                        target: AppController
+                                        function onConnectionStateChanged() {
+                                            var idx = effectCombo.model.indexOf(AppController.effectMode)
+                                            if (idx >= 0 && effectCombo.currentIndex !== idx)
+                                                effectCombo.currentIndex = idx
+                                        }
                                     }
                                     onActivated: AppController.selectEffectMode(currentText)
                                 }

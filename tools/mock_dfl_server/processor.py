@@ -13,10 +13,10 @@ import numpy as np
 
 
 class MockDflProcessor:
-    MODES = ("merged_or_source", "split_compare", "source_only", "hud_swap_sim", "neon_edges")
+    MODES = ("swapped", "merged_or_source", "split_compare", "source_only", "hud_swap_sim", "neon_edges")
 
     def __init__(self) -> None:
-        self.mode: str = "merged_or_source"
+        self.mode: str = "swapped"
         self._frame_counter: int = 0
         self._start_time: float = time.monotonic()
 

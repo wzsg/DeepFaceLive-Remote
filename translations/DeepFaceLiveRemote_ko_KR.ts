@@ -16,10 +16,6 @@
         <translation>원본 화면만</translation>
     </message>
     <message>
-        <source>Swapped Face (Auto)</source>
-        <translation>페이스스왑 화면 (자동 폴백)</translation>
-    </message>
-    <message>
         <source>LAN Server (mDNS):</source>
         <translation>LAN 서버 (mDNS):</translation>
     </message>
@@ -230,6 +226,14 @@
     <message>
         <source>Frames (TX / RX / Dropped)</source>
         <translation>프레임 (송신 / 수신 / 손실)</translation>
+    </message>
+    <message>
+        <source>Swapped (Fallback Source)</source>
+        <translation>페이스스왑 (원본 폴백)</translation>
+    </message>
+    <message>
+        <source>Swapped</source>
+        <translation>페이스스왑 화면</translation>
     </message>
 </context>
 <context>

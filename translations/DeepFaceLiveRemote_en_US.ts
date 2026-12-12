@@ -16,10 +16,6 @@
         <translation>Source Only</translation>
     </message>
     <message>
-        <source>Swapped Face (Auto)</source>
-        <translation>Swapped Face (Auto)</translation>
-    </message>
-    <message>
         <source>LAN Server (mDNS):</source>
         <translation>LAN Server (mDNS):</translation>
     </message>
@@ -230,6 +226,14 @@
     <message>
         <source>Frames (TX / RX / Dropped)</source>
         <translation>Frames (TX / RX / Dropped)</translation>
+    </message>
+    <message>
+        <source>Swapped (Fallback Source)</source>
+        <translation>Swapped (Fallback Source)</translation>
+    </message>
+    <message>
+        <source>Swapped</source>
+        <translation>Swapped</translation>
     </message>
 </context>
 <context>
