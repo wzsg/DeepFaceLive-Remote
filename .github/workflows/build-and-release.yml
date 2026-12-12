@@ -67,17 +67,25 @@ jobs:
           modules: qtmultimedia
           cache: true
 
-      - name: Configure & Build (Release)
+      - name: Configure, Build & Package Windows Installers (.exe & .zip)
         shell: pwsh
         run: |
-          cmake --preset windows-vs2022
-          cmake --build --preset windows-vs2022-release --parallel
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $installVer = if (Test-Path $vswhere) { & $vswhere -latest -products * -property installationVersion } else { "" }
+          if ($installVer -like "18.*") {
+            $cfgPreset = "windows-vs2026"
+            $bldPreset = "windows-vs2026-release"
+          } else {
+            $cfgPreset = "windows-vs2022"
+            $bldPreset = "windows-vs2022-release"
+          }
+          Write-Output "Detected VS version '$installVer' -> using preset '$cfgPreset'"
 
-      - name: Package Windows NSIS Setup (.exe) & Portable (.zip)
-        shell: pwsh
-        run: |
+          cmake --preset $cfgPreset
+          cmake --build --preset $bldPreset --parallel
+
           New-Item -ItemType Directory -Path dist -Force | Out-Null
-          cpack --config build/windows-vs2022/CPackConfig.cmake -C Release -G "NSIS;ZIP" -B cpack_out
+          cpack --config "build/$cfgPreset/CPackConfig.cmake" -C Release -G "NSIS;ZIP" -B cpack_out
           $exe = Get-ChildItem cpack_out -Filter "*.exe" | Select-Object -First 1
           $zip = Get-ChildItem cpack_out -Filter "*.zip" | Select-Object -First 1
           if (-not $exe -or -not $zip) { throw "CPack did not produce expected Windows packages" }

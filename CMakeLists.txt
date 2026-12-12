@@ -24,6 +24,15 @@ find_package(Qt6 6.8 REQUIRED COMPONENTS
     LinguistTools
 )
 
+# Xcode 26+ removed legacy Carbon AGL.framework while Qt 6.8's FindWrapOpenGL still appends "-framework AGL".
+if(APPLE AND TARGET WrapOpenGL::WrapOpenGL)
+    get_target_property(_wrap_ogl_libs WrapOpenGL::WrapOpenGL INTERFACE_LINK_LIBRARIES)
+    if(_wrap_ogl_libs)
+        list(REMOVE_ITEM _wrap_ogl_libs "-framework AGL")
+        set_target_properties(WrapOpenGL::WrapOpenGL PROPERTIES INTERFACE_LINK_LIBRARIES "${_wrap_ogl_libs}")
+    endif()
+endif()
+
 find_package(nlohmann_json CONFIG REQUIRED)
 find_path(MDNS_INCLUDE_DIRS "mdns.h" REQUIRED)
 find_path(OPENH264_INCLUDE_DIRS "wels/codec_api.h" REQUIRED)
