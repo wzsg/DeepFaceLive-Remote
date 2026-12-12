@@ -29,14 +29,6 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Checkout vcpkg at baseline
-        uses: actions/checkout@v4
-        with:
-          repository: microsoft/vcpkg
-          ref: ${{ env.VCPKG_COMMIT }}
-          path: ${{ runner.temp }}/vcpkg
-          fetch-depth: 1
-
       - name: Cache vcpkg binary archives
         uses: actions/cache@v4
         with:
@@ -47,6 +39,11 @@ jobs:
         shell: pwsh
         run: |
           $vcpkgRoot = "${{ runner.temp }}/vcpkg"
+          New-Item -ItemType Directory -Path $vcpkgRoot -Force | Out-Null
+          git -C $vcpkgRoot init
+          git -C $vcpkgRoot remote add origin https://github.com/microsoft/vcpkg.git
+          git -C $vcpkgRoot fetch --depth=1 origin ${{ env.VCPKG_COMMIT }}
+          git -C $vcpkgRoot checkout FETCH_HEAD
           & "$vcpkgRoot/bootstrap-vcpkg.bat" -disableMetrics
           New-Item -ItemType Directory -Path "${{ runner.temp }}/vcpkg-archives" -Force | Out-Null
           "VCPKG_ROOT=$vcpkgRoot" | Out-File -FilePath $env:GITHUB_ENV -Append
@@ -110,14 +107,6 @@ jobs:
           which ninja || brew install ninja
           which pkg-config || brew install pkg-config
 
-      - name: Checkout vcpkg at baseline
-        uses: actions/checkout@v4
-        with:
-          repository: microsoft/vcpkg
-          ref: ${{ env.VCPKG_COMMIT }}
-          path: ${{ runner.temp }}/vcpkg
-          fetch-depth: 1
-
       - name: Cache vcpkg binary archives
         uses: actions/cache@v4
         with:
@@ -127,6 +116,11 @@ jobs:
       - name: Bootstrap vcpkg
         run: |
           VCPKG_ROOT="${{ runner.temp }}/vcpkg"
+          mkdir -p "$VCPKG_ROOT"
+          git -C "$VCPKG_ROOT" init
+          git -C "$VCPKG_ROOT" remote add origin https://github.com/microsoft/vcpkg.git
+          git -C "$VCPKG_ROOT" fetch --depth=1 origin "${{ env.VCPKG_COMMIT }}"
+          git -C "$VCPKG_ROOT" checkout FETCH_HEAD
           "$VCPKG_ROOT/bootstrap-vcpkg.sh" -disableMetrics
           mkdir -p "${{ runner.temp }}/vcpkg-archives"
           echo "VCPKG_ROOT=$VCPKG_ROOT" >> "$GITHUB_ENV"
@@ -200,14 +194,6 @@ jobs:
             libxcb-shape0-dev libxcb-xinerama0-dev libxcb-xfixes0-dev \
             libpulse-dev libasound2-dev
 
-      - name: Checkout vcpkg at baseline
-        uses: actions/checkout@v4
-        with:
-          repository: microsoft/vcpkg
-          ref: ${{ env.VCPKG_COMMIT }}
-          path: ${{ runner.temp }}/vcpkg
-          fetch-depth: 1
-
       - name: Cache vcpkg binary archives
         uses: actions/cache@v4
         with:
@@ -217,6 +203,11 @@ jobs:
       - name: Bootstrap vcpkg
         run: |
           VCPKG_ROOT="${{ runner.temp }}/vcpkg"
+          mkdir -p "$VCPKG_ROOT"
+          git -C "$VCPKG_ROOT" init
+          git -C "$VCPKG_ROOT" remote add origin https://github.com/microsoft/vcpkg.git
+          git -C "$VCPKG_ROOT" fetch --depth=1 origin "${{ env.VCPKG_COMMIT }}"
+          git -C "$VCPKG_ROOT" checkout FETCH_HEAD
           "$VCPKG_ROOT/bootstrap-vcpkg.sh" -disableMetrics
           mkdir -p "${{ runner.temp }}/vcpkg-archives"
           echo "VCPKG_ROOT=$VCPKG_ROOT" >> "$GITHUB_ENV"
