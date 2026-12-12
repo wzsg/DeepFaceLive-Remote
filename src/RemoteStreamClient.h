@@ -167,7 +167,7 @@ private:
 
     QString m_statusText = QStringLiteral("Disconnected");
     QString m_remoteServerName;
-    QString m_effectMode = QStringLiteral("hud_swap_sim");
+    QString m_effectMode = QStringLiteral("merged_or_source");
     int m_rttMs = 0;
     MediaStatsSnapshot m_stats;
 };

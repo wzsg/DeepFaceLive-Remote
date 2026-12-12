@@ -13,10 +13,10 @@ import numpy as np
 
 
 class MockDflProcessor:
-    MODES = ("hud_swap_sim", "split_compare", "neon_edges")
+    MODES = ("merged_or_source", "split_compare", "source_only", "hud_swap_sim", "neon_edges")
 
     def __init__(self) -> None:
-        self.mode: str = "hud_swap_sim"
+        self.mode: str = "merged_or_source"
         self._frame_counter: int = 0
         self._start_time: float = time.monotonic()
 
@@ -31,7 +31,9 @@ class MockDflProcessor:
         h, w = bgr.shape[:2]
         elapsed = time.monotonic() - self._start_time
 
-        if self.mode == "neon_edges":
+        if self.mode == "source_only":
+            out = bgr.copy()
+        elif self.mode == "neon_edges":
             out = self._apply_neon_edges(bgr)
         elif self.mode == "split_compare":
             out = self._apply_split_compare(bgr, elapsed)

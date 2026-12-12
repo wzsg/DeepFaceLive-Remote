@@ -188,12 +188,18 @@ ApplicationWindow {
 
                 Rectangle { width: 1; height: 24; color: "#2d3548" }
 
-                Label { text: qsTr("Server Effect:"); font.weight: Font.DemiBold; color: "#9fb0cc" }
+                Label { text: qsTr("Return View:"); font.weight: Font.DemiBold; color: "#9fb0cc" }
                 ComboBox {
                     id: effectCombo
-                    Layout.preferredWidth: 155
-                    model: ["hud_swap_sim", "split_compare", "neon_edges"]
-                    onActivated: AppController.selectEffectMode(currentText)
+                    Layout.preferredWidth: 190
+                    textRole: "label"
+                    valueRole: "value"
+                    model: [
+                        { label: qsTr("Swapped Face (Auto)"), value: "merged_or_source" },
+                        { label: qsTr("Source + Swapped Split"), value: "split_compare" },
+                        { label: qsTr("Source Only"), value: "source_only" }
+                    ]
+                    onActivated: AppController.selectEffectMode(currentValue)
                 }
 
                 Item { Layout.fillWidth: true }
@@ -284,7 +290,7 @@ ApplicationWindow {
                     }
                     Label {
                         Layout.alignment: Qt.AlignHCenter
-                        text: qsTr("Start tools/mock_dfl_server/server.py and click 'Connect & Stream'")
+                        text: qsTr("Enable 'Remote source (LAN)' in DeepFaceLive and click 'Connect & Stream'")
                         font.pixelSize: 13
                         color: "#64748b"
                     }

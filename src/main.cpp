@@ -10,6 +10,7 @@
 #include <QTextStream>
 #include <QTimer>
 #include <QVideoSink>
+#include <QWindow>
 
 namespace {
 
@@ -174,6 +175,13 @@ int main(int argc, char *argv[])
         Qt::QueuedConnection);
 
     engine.loadFromModule("DeepFaceLive.Remote", "Main");
+    if (!engine.rootObjects().isEmpty()) {
+        if (auto *win = qobject_cast<QWindow *>(engine.rootObjects().first())) {
+            win->showNormal();
+            win->raise();
+            win->requestActivate();
+        }
+    }
 
     return app.exec();
 }
