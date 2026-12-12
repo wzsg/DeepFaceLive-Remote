@@ -124,10 +124,6 @@
         <translation>往返视频总延迟：%1 ms</translation>
     </message>
     <message>
-        <source>Frames TX/RX/Drop: %1 / %2 / %3</source>
-        <translation>帧数 发/收/丢：%1 / %2 / %3</translation>
-    </message>
-    <message>
         <source>Qt %1 | v%2</source>
         <translation>Qt %1 | v%2</translation>
     </message>
@@ -186,6 +182,54 @@
     <message>
         <source>Update Now</source>
         <translation>立即更新</translation>
+    </message>
+    <message>
+        <source>DeepFaceLive Remote</source>
+        <translation>DeepFaceLive 远程工作台</translation>
+    </message>
+    <message>
+        <source>Layout:</source>
+        <translation>视图布局：</translation>
+    </message>
+    <message>
+        <source>Dual Monitor</source>
+        <translation>双屏并排</translation>
+    </message>
+    <message>
+        <source>Focus + PiP</source>
+        <translation>主画面 + 画中画</translation>
+    </message>
+    <message>
+        <source>Live Telemetry</source>
+        <translation>实时传输遥测</translation>
+    </message>
+    <message>
+        <source>Uplink (TX)</source>
+        <translation>上行推流 (TX)</translation>
+    </message>
+    <message>
+        <source>%1 fps · %2 kbps</source>
+        <translation>%1 fps · %2 kbps</translation>
+    </message>
+    <message>
+        <source>Downlink (RX)</source>
+        <translation>下行回传 (RX)</translation>
+    </message>
+    <message>
+        <source>Network RTT</source>
+        <translation>网络往返 RTT</translation>
+    </message>
+    <message>
+        <source>%1 ms</source>
+        <translation>%1 ms</translation>
+    </message>
+    <message>
+        <source>Video Latency</source>
+        <translation>往返视频延迟</translation>
+    </message>
+    <message>
+        <source>Frames (TX / RX / Dropped)</source>
+        <translation>累计帧数 (发送 / 接收 / 丢帧)</translation>
     </message>
 </context>
 <context>

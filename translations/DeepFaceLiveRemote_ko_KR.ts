@@ -124,10 +124,6 @@
         <translation>왕복 비디오 지연: %1 ms</translation>
     </message>
     <message>
-        <source>Frames TX/RX/Drop: %1 / %2 / %3</source>
-        <translation>프레임 송/수/손실: %1 / %2 / %3</translation>
-    </message>
-    <message>
         <source>Qt %1 | v%2</source>
         <translation>Qt %1 | v%2</translation>
     </message>
@@ -186,6 +182,54 @@
     <message>
         <source>Update Now</source>
         <translation>지금 업데이트</translation>
+    </message>
+    <message>
+        <source>DeepFaceLive Remote</source>
+        <translation>DeepFaceLive 리모트 워크벤치</translation>
+    </message>
+    <message>
+        <source>Layout:</source>
+        <translation>레이아웃:</translation>
+    </message>
+    <message>
+        <source>Dual Monitor</source>
+        <translation>듀얼 모니터</translation>
+    </message>
+    <message>
+        <source>Focus + PiP</source>
+        <translation>포커스 + PiP</translation>
+    </message>
+    <message>
+        <source>Live Telemetry</source>
+        <translation>실시간 텔레메트리</translation>
+    </message>
+    <message>
+        <source>Uplink (TX)</source>
+        <translation>업링크 (TX)</translation>
+    </message>
+    <message>
+        <source>%1 fps · %2 kbps</source>
+        <translation>%1 fps · %2 kbps</translation>
+    </message>
+    <message>
+        <source>Downlink (RX)</source>
+        <translation>다운링크 (RX)</translation>
+    </message>
+    <message>
+        <source>Network RTT</source>
+        <translation>네트워크 RTT</translation>
+    </message>
+    <message>
+        <source>%1 ms</source>
+        <translation>%1 ms</translation>
+    </message>
+    <message>
+        <source>Video Latency</source>
+        <translation>비디오 지연</translation>
+    </message>
+    <message>
+        <source>Frames (TX / RX / Dropped)</source>
+        <translation>프레임 (송신 / 수신 / 손실)</translation>
     </message>
 </context>
 <context>

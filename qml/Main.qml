@@ -6,26 +6,37 @@ import DeepFaceLive.Remote
 
 ApplicationWindow {
     id: root
-    width: 1360
-    height: 820
-    minimumWidth: 1020
-    minimumHeight: 640
+    width: 1240
+    height: 740
+    minimumWidth: 900
+    minimumHeight: 560
     visible: true
     title: qsTr("DeepFaceLive Remote - LAN H.264 Streamer")
+    color: "#eef2f6"
 
-    palette.window: "#12151c"
-    palette.windowText: "#eaeef7"
-    palette.base: "#1a1f29"
-    palette.alternateBase: "#202634"
-    palette.text: "#eaeef7"
-    palette.button: "#252c3b"
-    palette.buttonText: "#eaeef7"
-    palette.highlight: "#3b82f6"
+    // False = Dual Side-by-Side Monitors, True = Focus Remote Return + PiP Local Preview
+    property bool focusRemoteLayout: false
+
+    // ==================== Crisp Light Studio Palette ====================
+    palette.window: "#eef2f6"
+    palette.windowText: "#0f172a"
+    palette.base: "#ffffff"
+    palette.alternateBase: "#f8fafc"
+    palette.text: "#0f172a"
+    palette.brightText: "#ffffff"
+    palette.button: "#ffffff"
+    palette.buttonText: "#1e293b"
+    palette.light: "#ffffff"
+    palette.midlight: "#e2e8f0"
+    palette.mid: "#cbd5e1"
+    palette.dark: "#94a3b8"
+    palette.shadow: "#64748b"
+    palette.highlight: "#2563eb"
     palette.highlightedText: "#ffffff"
-    palette.accent: "#3b82f6"
+    palette.accent: "#2563eb"
+    palette.placeholderText: "#94a3b8"
 
     function returnViewLabel(modeKey) {
-        // Reference currentLanguage so bindings re-evaluate immediately alongside retranslate()
         var _lang = AppController.currentLanguage
         if (modeKey === "split_compare")
             return qsTr("Source + Swapped Split")
@@ -34,121 +45,214 @@ ApplicationWindow {
         return qsTr("Swapped Face (Auto)")
     }
 
+    function applySettings() {
+        var br = parseInt(bitrateCombo.currentText) || 4000
+        var fps = parseInt(fpsCombo.currentText) || 30
+        AppController.applyCaptureSettings(sourceCombo.currentIndex, resCombo.currentText, fps, br)
+    }
+
+    // Reusable compact section header inside inspector cards
+    component SectionHeader: RowLayout {
+        id: secHdr
+        property string titleText: ""
+        property color accentColor: "#2563eb"
+        Layout.fillWidth: true
+        spacing: 6
+
+        Rectangle {
+            width: 3
+            height: 13
+            radius: 1.5
+            color: secHdr.accentColor
+        }
+        Label {
+            text: secHdr.titleText
+            font.pixelSize: 12
+            font.weight: Font.Bold
+            color: "#1e293b"
+        }
+        Item { Layout.fillWidth: true }
+    }
+
+    // Reusable compact telemetry metric tile
+    component MetricTile: Rectangle {
+        id: metricRoot
+        property string labelText: ""
+        property string valueText: ""
+        property color valueColor: "#0f172a"
+        Layout.fillWidth: true
+        implicitHeight: 44
+        radius: 5
+        color: "#f8fafc"
+        border.color: "#e2e8f0"
+        border.width: 1
+
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.leftMargin: 8
+            anchors.rightMargin: 8
+            anchors.topMargin: 4
+            anchors.bottomMargin: 4
+            spacing: 1
+
+            Label {
+                text: metricRoot.labelText
+                font.pixelSize: 10
+                color: "#64748b"
+                elide: Text.ElideRight
+                Layout.fillWidth: true
+            }
+            Label {
+                text: metricRoot.valueText
+                font.pixelSize: 12
+                font.weight: Font.DemiBold
+                color: metricRoot.valueColor
+                elide: Text.ElideRight
+                Layout.fillWidth: true
+            }
+        }
+    }
+
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 14
-        spacing: 12
+        spacing: 0
 
-        // ==================== Top Connection, mDNS & Language Bar ====================
-        Frame {
+        // ==================== 1. Slim Top Workbench Header Bar ====================
+        Rectangle {
             Layout.fillWidth: true
-            padding: 10
-            background: Rectangle {
-                color: "#191e28"
-                border.color: "#2b3344"
-                radius: 8
+            Layout.preferredHeight: 40
+            color: "#ffffff"
+
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                height: 1
+                color: "#cbd5e1"
             }
 
             RowLayout {
                 anchors.fill: parent
-                spacing: 10
+                anchors.leftMargin: 10
+                anchors.rightMargin: 10
+                spacing: 8
+
+                // Brand badge
+                Rectangle {
+                    width: 8
+                    height: 18
+                    radius: 2
+                    color: "#2563eb"
+                }
 
                 Label {
-                    text: qsTr("LAN Server (mDNS):")
-                    font.weight: Font.DemiBold
-                    color: "#9fb0cc"
+                    text: qsTr("DeepFaceLive Remote")
+                    font.pixelSize: 13
+                    font.weight: Font.Bold
+                    color: "#0f172a"
                 }
 
-                ComboBox {
-                    id: mdnsCombo
-                    Layout.preferredWidth: 250
-                    model: AppController.discoveredServers
-                    textRole: "display"
-                    displayText: AppController.discoveredServers.length > 0
-                                 ? currentText
-                                 : (AppController.scanning ? qsTr("Scanning LAN...") : qsTr("No mDNS server found (use IP)"))
-                    onActivated: function(idx) {
-                        AppController.selectDiscoveredServer(idx)
-                    }
-                }
+                // Connection status pill
+                Rectangle {
+                    radius: 11
+                    color: AppController.connected
+                           ? "#ecfdf5"
+                           : (AppController.connecting ? "#fffbeb" : "#f1f5f9")
+                    border.color: AppController.connected
+                                  ? "#86efac"
+                                  : (AppController.connecting ? "#fcd34d" : "#cbd5e1")
+                    implicitHeight: 22
+                    implicitWidth: Math.min(statusRow.implicitWidth + 16, 310)
 
-                Button {
-                    text: AppController.scanning ? qsTr("Scanning...") : qsTr("Scan LAN")
-                    enabled: !AppController.scanning
-                    onClicked: AppController.scanLanServers()
-                }
-
-                Rectangle { width: 1; height: 24; color: "#2d3548" }
-
-                Label { text: qsTr("Host:"); color: "#9fb0cc" }
-                TextField {
-                    id: hostField
-                    Layout.preferredWidth: 138
-                    text: AppController.serverHost
-                    enabled: !AppController.connected && !AppController.connecting
-                    selectByMouse: true
-                    onEditingFinished: AppController.serverHost = text
-                }
-
-                Label { text: qsTr("Port:"); color: "#9fb0cc" }
-                TextField {
-                    id: portField
-                    Layout.preferredWidth: 68
-                    text: AppController.serverPort.toString()
-                    enabled: !AppController.connected && !AppController.connecting
-                    selectByMouse: true
-                    validator: IntValidator { bottom: 1; top: 65535 }
-                    onEditingFinished: AppController.serverPort = parseInt(text) || 9000
-                }
-
-                Button {
-                    text: (AppController.connected || AppController.connecting)
-                          ? qsTr("Disconnect")
-                          : qsTr("Connect & Stream")
-                    highlighted: !AppController.connected
-                    onClicked: {
-                        AppController.serverHost = hostField.text
-                        AppController.serverPort = parseInt(portField.text) || 9000
-                        AppController.toggleConnect()
+                    RowLayout {
+                        id: statusRow
+                        anchors.centerIn: parent
+                        spacing: 5
+                        Rectangle {
+                            width: 7
+                            height: 7
+                            radius: 3.5
+                            color: AppController.connected
+                                   ? "#16a34a"
+                                   : (AppController.connecting ? "#d97706" : "#94a3b8")
+                        }
+                        Label {
+                            text: AppController.statusText
+                            font.pixelSize: 11
+                            font.weight: Font.Medium
+                            color: AppController.connected
+                                   ? "#166534"
+                                   : (AppController.connecting ? "#92400e" : "#475569")
+                            elide: Text.ElideRight
+                            Layout.maximumWidth: 275
+                        }
                     }
                 }
 
                 Item { Layout.fillWidth: true }
 
-                // Connection status pill
-                Rectangle {
-                    radius: 12
-                    color: AppController.connected ? "#143828" : (AppController.connecting ? "#3b2f13" : "#232834")
-                    border.color: AppController.connected ? "#22c55e" : (AppController.connecting ? "#f59e0b" : "#3b4356")
-                    implicitHeight: 28
-                    implicitWidth: statusRow.implicitWidth + 20
+                // Stage Layout Switcher (Dual vs Focus PiP)
+                Label {
+                    text: qsTr("Layout:")
+                    font.pixelSize: 11
+                    color: "#64748b"
+                }
 
-                    RowLayout {
-                        id: statusRow
-                        anchors.centerIn: parent
-                        spacing: 7
-                        Rectangle {
-                            width: 8; height: 8; radius: 4
-                            color: AppController.connected ? "#22c55e" : (AppController.connecting ? "#f59e0b" : "#64748b")
-                        }
-                        Label {
-                            text: AppController.statusText
-                            font.pixelSize: 12
-                            color: "#e2e8f0"
-                        }
+                RowLayout {
+                    spacing: 4
+                    Button {
+                        implicitHeight: 26
+                        leftPadding: 9
+                        rightPadding: 9
+                        font.pixelSize: 11
+                        text: qsTr("Dual Monitor")
+                        highlighted: !root.focusRemoteLayout
+                        onClicked: root.focusRemoteLayout = false
+                    }
+                    Button {
+                        implicitHeight: 26
+                        leftPadding: 9
+                        rightPadding: 9
+                        font.pixelSize: 11
+                        text: qsTr("Focus + PiP")
+                        highlighted: root.focusRemoteLayout
+                        onClicked: root.focusRemoteLayout = true
                     }
                 }
 
-                Rectangle { width: 1; height: 24; color: "#2d3548" }
+                Rectangle { width: 1; height: 18; color: "#e2e8f0" }
+
+                Button {
+                    id: updateBtn
+                    implicitHeight: 26
+                    leftPadding: 9
+                    rightPadding: 9
+                    font.pixelSize: 11
+                    text: AppController.updateAvailable
+                          ? qsTr("New v%1").arg(AppController.latestVersion)
+                          : (AppController.updateChecking ? qsTr("Checking...") : qsTr("Check Update"))
+                    highlighted: AppController.updateAvailable
+                    onClicked: {
+                        if (AppController.updateAvailable)
+                            AppController.openUpdateDialog()
+                        else
+                            AppController.checkForUpdates()
+                    }
+                }
+
+                Rectangle { width: 1; height: 18; color: "#e2e8f0" }
 
                 Label {
                     text: qsTr("Language:")
-                    color: "#9fb0cc"
+                    font.pixelSize: 11
+                    color: "#64748b"
                 }
 
                 ComboBox {
                     id: langCombo
-                    Layout.preferredWidth: 112
+                    Layout.preferredWidth: 98
+                    implicitHeight: 26
+                    font.pixelSize: 11
                     model: AppController.availableLanguages
                     textRole: "label"
                     valueRole: "code"
@@ -170,279 +274,645 @@ ApplicationWindow {
             }
         }
 
-        // ==================== Capture, Encoder & Return View Bar ====================
-        Frame {
-            Layout.fillWidth: true
-            padding: 10
-            background: Rectangle {
-                color: "#191e28"
-                border.color: "#2b3344"
-                radius: 8
-            }
-
-            RowLayout {
-                anchors.fill: parent
-                spacing: 10
-
-                Label { text: qsTr("Input Source:"); font.weight: Font.DemiBold; color: "#9fb0cc" }
-                ComboBox {
-                    id: sourceCombo
-                    Layout.preferredWidth: 250
-                    model: AppController.videoSources
-                    currentIndex: AppController.currentSourceIndex
-                    onModelChanged: {
-                        if (AppController.currentSourceIndex >= 0 && AppController.currentSourceIndex < count)
-                            currentIndex = AppController.currentSourceIndex
-                    }
-                    onActivated: applySettings()
-                }
-
-                Button {
-                    text: qsTr("Refresh")
-                    onClicked: AppController.refreshVideoSources()
-                }
-
-                Label { text: qsTr("Resolution:"); color: "#9fb0cc" }
-                ComboBox {
-                    id: resCombo
-                    Layout.preferredWidth: 118
-                    model: ["1280x720", "640x480", "1920x1080"]
-                    currentIndex: 0
-                    onActivated: applySettings()
-                }
-
-                Label { text: qsTr("FPS:"); color: "#9fb0cc" }
-                ComboBox {
-                    id: fpsCombo
-                    Layout.preferredWidth: 76
-                    model: ["30", "60", "15"]
-                    currentIndex: 0
-                    onActivated: applySettings()
-                }
-
-                Label { text: qsTr("Bitrate:"); color: "#9fb0cc" }
-                ComboBox {
-                    id: bitrateCombo
-                    Layout.preferredWidth: 118
-                    model: ["4000 kbps", "2000 kbps", "8000 kbps"]
-                    currentIndex: 0
-                    onActivated: applySettings()
-                }
-
-                Rectangle { width: 1; height: 24; color: "#2d3548" }
-
-                Label { text: qsTr("Return View:"); font.weight: Font.DemiBold; color: "#9fb0cc" }
-                ComboBox {
-                    id: effectCombo
-                    Layout.preferredWidth: 195
-                    model: ["merged_or_source", "split_compare", "source_only"]
-                    displayText: root.returnViewLabel(currentText)
-                    delegate: ItemDelegate {
-                        width: effectCombo.width
-                        text: root.returnViewLabel(modelData)
-                        highlighted: effectCombo.highlightedIndex === index
-                    }
-                    onActivated: AppController.selectEffectMode(currentText)
-                }
-
-                Item { Layout.fillWidth: true }
-
-                Button {
-                    text: qsTr("Force IDR")
-                    enabled: AppController.connected
-                    onClicked: AppController.requestKeyframe()
-                }
-            }
-        }
-
-        // ==================== Dual Video Preview Stage ====================
+        // ==================== 2. Main Compact Workbench Body ====================
         RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            spacing: 12
+            Layout.margins: 6
+            spacing: 6
 
-            // Left: Local Capture Feed
-            Rectangle {
-                Layout.fillWidth: true
+            // ---------- Left Docked Inspector & Telemetry Panel ----------
+            ScrollView {
+                id: leftDockScroll
+                Layout.preferredWidth: 288
+                Layout.minimumWidth: 272
+                Layout.maximumWidth: 310
                 Layout.fillHeight: true
-                color: "#0c0f14"
-                border.color: "#2b3344"
-                border.width: 1
-                radius: 10
                 clip: true
+                ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
 
-                VideoOutput {
-                    id: localVideoOutput
-                    anchors.fill: parent
-                    anchors.margins: 2
-                    fillMode: VideoOutput.PreserveAspectFit
-                    Component.onCompleted: AppController.setLocalVideoSink(localVideoOutput.videoSink)
-                }
+                ColumnLayout {
+                    width: leftDockScroll.availableWidth
+                    spacing: 6
 
-                Rectangle {
-                    anchors.left: parent.left
-                    anchors.top: parent.top
-                    anchors.margins: 12
-                    radius: 6
-                    color: "#cc141923"
-                    border.color: "#3b82f6"
-                    implicitWidth: localTag.implicitWidth + 16
-                    implicitHeight: 26
-                    Label {
-                        id: localTag
-                        anchors.centerIn: parent
-                        text: qsTr("LOCAL CAPTURE (%1 @ %2fps)").arg(AppController.resolutionPreset).arg(AppController.targetFps)
-                        font.pixelSize: 12
-                        font.weight: Font.DemiBold
-                        color: "#93c5fd"
+                    // Card 1: LAN Discovery & Connection
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: connCol.implicitHeight + 16
+                        color: "#ffffff"
+                        border.color: "#cbd5e1"
+                        radius: 6
+
+                        ColumnLayout {
+                            id: connCol
+                            anchors.fill: parent
+                            anchors.margins: 8
+                            spacing: 6
+
+                            SectionHeader {
+                                titleText: qsTr("LAN Server (mDNS):")
+                                accentColor: "#2563eb"
+                            }
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 5
+
+                                ComboBox {
+                                    id: mdnsCombo
+                                    Layout.fillWidth: true
+                                    implicitHeight: 28
+                                    font.pixelSize: 11
+                                    model: AppController.discoveredServers
+                                    textRole: "display"
+                                    displayText: AppController.discoveredServers.length > 0
+                                                 ? currentText
+                                                 : (AppController.scanning
+                                                    ? qsTr("Scanning LAN...")
+                                                    : qsTr("No mDNS server found (use IP)"))
+                                    onActivated: function(idx) {
+                                        AppController.selectDiscoveredServer(idx)
+                                    }
+                                }
+
+                                Button {
+                                    implicitHeight: 28
+                                    leftPadding: 8
+                                    rightPadding: 8
+                                    font.pixelSize: 11
+                                    text: AppController.scanning ? qsTr("Scanning...") : qsTr("Scan LAN")
+                                    enabled: !AppController.scanning
+                                    onClicked: AppController.scanLanServers()
+                                }
+                            }
+
+                            GridLayout {
+                                Layout.fillWidth: true
+                                columns: 2
+                                columnSpacing: 6
+                                rowSpacing: 2
+
+                                Label {
+                                    text: qsTr("Host:")
+                                    font.pixelSize: 11
+                                    color: "#475569"
+                                    Layout.fillWidth: true
+                                }
+                                Label {
+                                    text: qsTr("Port:")
+                                    font.pixelSize: 11
+                                    color: "#475569"
+                                    Layout.preferredWidth: 68
+                                }
+
+                                TextField {
+                                    id: hostField
+                                    Layout.fillWidth: true
+                                    implicitHeight: 28
+                                    font.pixelSize: 12
+                                    text: AppController.serverHost
+                                    enabled: !AppController.connected && !AppController.connecting
+                                    selectByMouse: true
+                                    onEditingFinished: AppController.serverHost = text
+                                }
+
+                                TextField {
+                                    id: portField
+                                    Layout.preferredWidth: 68
+                                    implicitHeight: 28
+                                    font.pixelSize: 12
+                                    text: AppController.serverPort.toString()
+                                    enabled: !AppController.connected && !AppController.connecting
+                                    selectByMouse: true
+                                    validator: IntValidator { bottom: 1; top: 65535 }
+                                    onEditingFinished: AppController.serverPort = parseInt(text) || 9000
+                                }
+                            }
+
+                            Button {
+                                Layout.fillWidth: true
+                                implicitHeight: 30
+                                font.pixelSize: 12
+                                font.weight: Font.DemiBold
+                                text: (AppController.connected || AppController.connecting)
+                                      ? qsTr("Disconnect")
+                                      : qsTr("Connect & Stream")
+                                highlighted: !AppController.connected && !AppController.connecting
+                                onClicked: {
+                                    AppController.serverHost = hostField.text
+                                    AppController.serverPort = parseInt(portField.text) || 9000
+                                    AppController.toggleConnect()
+                                }
+                            }
+                        }
+                    }
+
+                    // Card 2: Capture, H.264 Encoder & Return View
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: capCol.implicitHeight + 16
+                        color: "#ffffff"
+                        border.color: "#cbd5e1"
+                        radius: 6
+
+                        ColumnLayout {
+                            id: capCol
+                            anchors.fill: parent
+                            anchors.margins: 8
+                            spacing: 6
+
+                            SectionHeader {
+                                titleText: qsTr("Input Source:")
+                                accentColor: "#0284c7"
+                            }
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 5
+
+                                ComboBox {
+                                    id: sourceCombo
+                                    Layout.fillWidth: true
+                                    implicitHeight: 28
+                                    font.pixelSize: 11
+                                    model: AppController.videoSources
+                                    currentIndex: AppController.currentSourceIndex
+                                    onModelChanged: {
+                                        if (AppController.currentSourceIndex >= 0
+                                                && AppController.currentSourceIndex < count)
+                                            currentIndex = AppController.currentSourceIndex
+                                    }
+                                    onActivated: applySettings()
+                                }
+
+                                Button {
+                                    implicitHeight: 28
+                                    leftPadding: 8
+                                    rightPadding: 8
+                                    font.pixelSize: 11
+                                    text: qsTr("Refresh")
+                                    onClicked: AppController.refreshVideoSources()
+                                }
+                            }
+
+                            GridLayout {
+                                Layout.fillWidth: true
+                                columns: 3
+                                columnSpacing: 5
+                                rowSpacing: 2
+
+                                Label {
+                                    text: qsTr("Resolution:")
+                                    font.pixelSize: 11
+                                    color: "#475569"
+                                    Layout.fillWidth: true
+                                }
+                                Label {
+                                    text: qsTr("FPS:")
+                                    font.pixelSize: 11
+                                    color: "#475569"
+                                    Layout.preferredWidth: 58
+                                }
+                                Label {
+                                    text: qsTr("Bitrate:")
+                                    font.pixelSize: 11
+                                    color: "#475569"
+                                    Layout.preferredWidth: 88
+                                }
+
+                                ComboBox {
+                                    id: resCombo
+                                    Layout.fillWidth: true
+                                    implicitHeight: 27
+                                    font.pixelSize: 11
+                                    model: ["1280x720", "640x480", "1920x1080"]
+                                    currentIndex: 0
+                                    onActivated: applySettings()
+                                }
+
+                                ComboBox {
+                                    id: fpsCombo
+                                    Layout.preferredWidth: 58
+                                    implicitHeight: 27
+                                    font.pixelSize: 11
+                                    model: ["30", "60", "15"]
+                                    currentIndex: 0
+                                    onActivated: applySettings()
+                                }
+
+                                ComboBox {
+                                    id: bitrateCombo
+                                    Layout.preferredWidth: 88
+                                    implicitHeight: 27
+                                    font.pixelSize: 11
+                                    model: ["4000 kbps", "2000 kbps", "8000 kbps"]
+                                    currentIndex: 0
+                                    onActivated: applySettings()
+                                }
+                            }
+
+                            Rectangle {
+                                Layout.fillWidth: true
+                                height: 1
+                                color: "#f1f5f9"
+                            }
+
+                            Label {
+                                text: qsTr("Return View:")
+                                font.pixelSize: 11
+                                font.weight: Font.DemiBold
+                                color: "#334155"
+                            }
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 5
+
+                                ComboBox {
+                                    id: effectCombo
+                                    Layout.fillWidth: true
+                                    implicitHeight: 28
+                                    font.pixelSize: 11
+                                    model: ["merged_or_source", "split_compare", "source_only"]
+                                    displayText: root.returnViewLabel(currentText)
+                                    delegate: ItemDelegate {
+                                        width: effectCombo.width
+                                        font.pixelSize: 11
+                                        text: root.returnViewLabel(modelData)
+                                        highlighted: effectCombo.highlightedIndex === index
+                                    }
+                                    onActivated: AppController.selectEffectMode(currentText)
+                                }
+
+                                Button {
+                                    implicitHeight: 28
+                                    leftPadding: 8
+                                    rightPadding: 8
+                                    font.pixelSize: 11
+                                    text: qsTr("Force IDR")
+                                    enabled: AppController.connected
+                                    onClicked: AppController.requestKeyframe()
+                                }
+                            }
+                        }
+                    }
+
+                    // Card 3: Compact Real-Time Telemetry Grid
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: teleCol.implicitHeight + 16
+                        color: "#ffffff"
+                        border.color: "#cbd5e1"
+                        radius: 6
+
+                        ColumnLayout {
+                            id: teleCol
+                            anchors.fill: parent
+                            anchors.margins: 8
+                            spacing: 6
+
+                            SectionHeader {
+                                titleText: qsTr("Live Telemetry")
+                                accentColor: "#16a34a"
+                            }
+
+                            GridLayout {
+                                Layout.fillWidth: true
+                                columns: 2
+                                columnSpacing: 5
+                                rowSpacing: 5
+
+                                MetricTile {
+                                    labelText: qsTr("Uplink (TX)")
+                                    valueText: qsTr("%1 fps · %2 kbps")
+                                               .arg(AppController.txFps.toFixed(1))
+                                               .arg(AppController.txBitrateKbps)
+                                    valueColor: "#1d4ed8"
+                                }
+
+                                MetricTile {
+                                    labelText: qsTr("Downlink (RX)")
+                                    valueText: qsTr("%1 fps · %2 kbps")
+                                               .arg(AppController.rxFps.toFixed(1))
+                                               .arg(AppController.rxBitrateKbps)
+                                    valueColor: "#15803d"
+                                }
+
+                                MetricTile {
+                                    labelText: qsTr("Network RTT")
+                                    valueText: qsTr("%1 ms").arg(AppController.rttMs)
+                                    valueColor: "#0f172a"
+                                }
+
+                                MetricTile {
+                                    labelText: qsTr("Video Latency")
+                                    valueText: qsTr("%1 ms").arg(AppController.videoLatencyMs)
+                                    valueColor: "#b45309"
+                                }
+
+                                MetricTile {
+                                    Layout.columnSpan: 2
+                                    labelText: qsTr("Frames (TX / RX / Dropped)")
+                                    valueText: "%1  /  %2  /  %3"
+                                               .arg(AppController.txFrames)
+                                               .arg(AppController.rxFrames)
+                                               .arg(AppController.droppedFrames)
+                                    valueColor: AppController.droppedFrames > 0 ? "#b91c1c" : "#334155"
+                                }
+                            }
+                        }
                     }
                 }
             }
 
-            // Right: Remote Processed Return Feed
-            Rectangle {
+            // ---------- Right Monitor Stage (Dual Side-by-Side OR Focus + PiP) ----------
+            Item {
+                id: monitorStage
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                color: "#0c0f14"
-                border.color: AppController.connected ? "#1e6f4c" : "#2b3344"
-                border.width: AppController.connected ? 2 : 1
-                radius: 10
-                clip: true
 
-                VideoOutput {
-                    id: remoteVideoOutput
-                    anchors.fill: parent
-                    anchors.margins: 2
-                    fillMode: VideoOutput.PreserveAspectFit
-                    Component.onCompleted: AppController.setRemoteVideoSink(remoteVideoOutput.videoSink)
-                }
-
-                ColumnLayout {
-                    anchors.centerIn: parent
-                    spacing: 8
-                    visible: !AppController.connected || AppController.rxFrames === 0
-
-                    Label {
-                        Layout.alignment: Qt.AlignHCenter
-                        text: AppController.connected
-                              ? qsTr("Waiting for downstream H.264 IDR frame...")
-                              : qsTr("Not Connected to Remote Server")
-                        font.pixelSize: 17
-                        font.weight: Font.DemiBold
-                        color: "#94a3b8"
-                    }
-                    Label {
-                        Layout.alignment: Qt.AlignHCenter
-                        text: qsTr("Enable 'Remote source (LAN)' in DeepFaceLive and click 'Connect & Stream'")
-                        font.pixelSize: 13
-                        color: "#64748b"
-                    }
-                }
-
+                // Monitor 1: Local Capture Card (Left half in Dual mode, PiP corner in Focus mode)
                 Rectangle {
-                    anchors.left: parent.left
-                    anchors.top: parent.top
-                    anchors.margins: 12
+                    id: localMonitorCard
+                    z: root.focusRemoteLayout ? 3 : 1
+                    x: root.focusRemoteLayout ? (monitorStage.width - width - 12) : 0
+                    y: root.focusRemoteLayout ? (monitorStage.height - height - 12) : 0
+                    width: root.focusRemoteLayout
+                           ? Math.min(260, Math.max(190, monitorStage.width * 0.27))
+                           : Math.floor((monitorStage.width - 6) / 2)
+                    height: root.focusRemoteLayout
+                            ? Math.round(width * 9 / 16) + 26
+                            : monitorStage.height
+                    color: "#ffffff"
+                    border.color: root.focusRemoteLayout ? "#64748b" : "#cbd5e1"
+                    border.width: 1
                     radius: 6
-                    color: "#cc141923"
-                    border.color: "#22c55e"
-                    implicitWidth: remoteTag.implicitWidth + 16
-                    implicitHeight: 26
-                    Label {
-                        id: remoteTag
-                        anchors.centerIn: parent
-                        text: qsTr("REMOTE PROCESSED RETURN (UDP Raw H.264)")
-                        font.pixelSize: 12
-                        font.weight: Font.DemiBold
-                        color: "#86efac"
+                    clip: true
+
+                    ColumnLayout {
+                        anchors.fill: parent
+                        spacing: 0
+
+                        // Slim light monitor header strip
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 26
+                            color: "#f8fafc"
+
+                            Rectangle {
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.bottom: parent.bottom
+                                height: 1
+                                color: "#e2e8f0"
+                            }
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 8
+                                anchors.rightMargin: 8
+                                spacing: 6
+
+                                Rectangle {
+                                    width: 7
+                                    height: 7
+                                    radius: 3.5
+                                    color: AppController.capturing ? "#2563eb" : "#94a3b8"
+                                }
+
+                                Label {
+                                    text: qsTr("LOCAL CAPTURE (%1 @ %2fps)")
+                                          .arg(AppController.resolutionPreset)
+                                          .arg(AppController.targetFps)
+                                    font.pixelSize: 11
+                                    font.weight: Font.DemiBold
+                                    color: "#1e293b"
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
+                                }
+                            }
+                        }
+
+                        // Video viewport well
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            Layout.margins: 1
+                            color: "#1e293b"
+
+                            VideoOutput {
+                                id: localVideoOutput
+                                anchors.fill: parent
+                                fillMode: VideoOutput.PreserveAspectFit
+                                Component.onCompleted: AppController.setLocalVideoSink(localVideoOutput.videoSink)
+                            }
+                        }
+                    }
+                }
+
+                // Monitor 2: Remote Processed Return Card (Right half in Dual mode, Full stage in Focus mode)
+                Rectangle {
+                    id: remoteMonitorCard
+                    z: 2
+                    x: root.focusRemoteLayout ? 0 : (localMonitorCard.width + 6)
+                    y: 0
+                    width: root.focusRemoteLayout
+                           ? monitorStage.width
+                           : (monitorStage.width - localMonitorCard.width - 6)
+                    height: monitorStage.height
+                    color: "#ffffff"
+                    border.color: AppController.connected ? "#22c55e" : "#cbd5e1"
+                    border.width: AppController.connected ? 2 : 1
+                    radius: 6
+                    clip: true
+
+                    ColumnLayout {
+                        anchors.fill: parent
+                        spacing: 0
+
+                        // Slim light monitor header strip
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 26
+                            color: AppController.connected ? "#f0fdf4" : "#f8fafc"
+
+                            Rectangle {
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.bottom: parent.bottom
+                                height: 1
+                                color: AppController.connected ? "#bbf7d0" : "#e2e8f0"
+                            }
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 8
+                                anchors.rightMargin: 8
+                                spacing: 6
+
+                                Rectangle {
+                                    width: 7
+                                    height: 7
+                                    radius: 3.5
+                                    color: AppController.connected ? "#16a34a" : "#94a3b8"
+                                }
+
+                                Label {
+                                    text: qsTr("REMOTE PROCESSED RETURN (UDP Raw H.264)")
+                                    font.pixelSize: 11
+                                    font.weight: Font.DemiBold
+                                    color: AppController.connected ? "#166534" : "#1e293b"
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
+                                }
+
+                                Label {
+                                    visible: AppController.connected
+                                    text: "%1 fps · %2 ms"
+                                          .arg(AppController.rxFps.toFixed(1))
+                                          .arg(AppController.videoLatencyMs)
+                                    font.pixelSize: 11
+                                    font.weight: Font.Medium
+                                    color: "#15803d"
+                                }
+                            }
+                        }
+
+                        // Video viewport well
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            Layout.margins: 1
+                            color: "#1e293b"
+
+                            VideoOutput {
+                                id: remoteVideoOutput
+                                anchors.fill: parent
+                                fillMode: VideoOutput.PreserveAspectFit
+                                Component.onCompleted: AppController.setRemoteVideoSink(remoteVideoOutput.videoSink)
+                            }
+
+                            // Clean light empty-state card inside viewport when idle
+                            Rectangle {
+                                anchors.centerIn: parent
+                                width: Math.min(parent.width - 32, 420)
+                                height: emptyCol.implicitHeight + 28
+                                radius: 8
+                                color: "#f8fafc"
+                                border.color: "#cbd5e1"
+                                visible: !AppController.connected || AppController.rxFrames === 0
+
+                                ColumnLayout {
+                                    id: emptyCol
+                                    anchors.centerIn: parent
+                                    width: parent.width - 28
+                                    spacing: 6
+
+                                    Label {
+                                        Layout.fillWidth: true
+                                        horizontalAlignment: Text.AlignHCenter
+                                        wrapMode: Text.WordWrap
+                                        text: AppController.connected
+                                              ? qsTr("Waiting for downstream H.264 IDR frame...")
+                                              : qsTr("Not Connected to Remote Server")
+                                        font.pixelSize: 14
+                                        font.weight: Font.DemiBold
+                                        color: "#1e293b"
+                                    }
+
+                                    Label {
+                                        Layout.fillWidth: true
+                                        horizontalAlignment: Text.AlignHCenter
+                                        wrapMode: Text.WordWrap
+                                        text: qsTr("Enable 'Remote source (LAN)' in DeepFaceLive and click 'Connect & Stream'")
+                                        font.pixelSize: 12
+                                        color: "#64748b"
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
 
-        // ==================== Bottom Telemetry Bar ====================
-        Frame {
+        // ==================== 3. Ultra-Slim Workbench Status Footer ====================
+        Rectangle {
             Layout.fillWidth: true
-            padding: 8
-            background: Rectangle {
-                color: "#161a23"
-                border.color: "#262d3d"
-                radius: 8
+            Layout.preferredHeight: 24
+            color: "#ffffff"
+
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                height: 1
+                color: "#cbd5e1"
             }
 
             RowLayout {
                 anchors.fill: parent
-                spacing: 22
+                anchors.leftMargin: 10
+                anchors.rightMargin: 10
+                spacing: 14
+
+                Label {
+                    text: "%1:%2".arg(AppController.serverHost).arg(AppController.serverPort)
+                    font.pixelSize: 11
+                    color: "#475569"
+                }
+
+                Rectangle { width: 1; height: 12; color: "#e2e8f0" }
 
                 Label {
                     text: qsTr("TX: %1 fps (%2 kbps)")
                           .arg(AppController.txFps.toFixed(1))
                           .arg(AppController.txBitrateKbps)
-                    color: "#93c5fd"
+                    font.pixelSize: 11
+                    color: "#1d4ed8"
                 }
 
                 Label {
                     text: qsTr("RX: %1 fps (%2 kbps)")
                           .arg(AppController.rxFps.toFixed(1))
                           .arg(AppController.rxBitrateKbps)
-                    color: "#86efac"
+                    font.pixelSize: 11
+                    color: "#15803d"
                 }
 
                 Label {
                     text: qsTr("Ping RTT: %1 ms").arg(AppController.rttMs)
-                    color: "#e2e8f0"
+                    font.pixelSize: 11
+                    color: "#475569"
                 }
 
                 Label {
                     text: qsTr("Round-Trip Video Latency: %1 ms").arg(AppController.videoLatencyMs)
-                    font.weight: Font.DemiBold
-                    color: "#fcd34d"
-                }
-
-                Label {
-                    text: qsTr("Frames TX/RX/Drop: %1 / %2 / %3")
-                          .arg(AppController.txFrames)
-                          .arg(AppController.rxFrames)
-                          .arg(AppController.droppedFrames)
-                    color: "#cbd5e1"
+                    font.pixelSize: 11
+                    font.weight: Font.Medium
+                    color: "#b45309"
                 }
 
                 Item { Layout.fillWidth: true }
 
-                Button {
-                    id: updateBtn
-                    implicitHeight: 26
-                    leftPadding: 10
-                    rightPadding: 10
-                    text: AppController.updateAvailable
-                          ? qsTr("New v%1").arg(AppController.latestVersion)
-                          : (AppController.updateChecking ? qsTr("Checking...") : qsTr("Check Update"))
-                    highlighted: AppController.updateAvailable
-                    onClicked: {
-                        if (AppController.updateAvailable)
-                            AppController.openUpdateDialog()
-                        else
-                            AppController.checkForUpdates()
-                    }
-                }
-
                 Label {
-                    text: qsTr("Qt %1 | v%2").arg(AppController.qtVersion).arg(AppController.appVersion)
-                    font.pixelSize: 12
+                    text: "%1 | ".arg(AppController.platformName)
+                          + qsTr("Qt %1 | v%2").arg(AppController.qtVersion).arg(AppController.appVersion)
+                    font.pixelSize: 11
                     color: "#64748b"
                 }
             }
         }
     }
 
-    // ==================== Auto-Update Modal Dialog ====================
+    // ==================== Light-Themed Auto-Update Modal Dialog ====================
     Dialog {
         id: updateDialog
         parent: Overlay.overlay
         anchors.centerIn: parent
-        width: 520
+        width: 490
         modal: true
-        padding: 18
+        padding: 16
         visible: AppController.updateDialogVisible
         closePolicy: AppController.updateDownloading
                      ? Popup.NoAutoClose
@@ -450,58 +920,60 @@ ApplicationWindow {
         onClosed: AppController.closeUpdateDialog()
 
         background: Rectangle {
-            color: "#191e28"
-            border.color: "#334155"
+            color: "#ffffff"
+            border.color: "#cbd5e1"
             border.width: 1
-            radius: 10
+            radius: 8
         }
 
         header: Rectangle {
-            color: "#131720"
-            height: 46
-            radius: 10
+            color: "#f8fafc"
+            height: 42
+            radius: 8
             Rectangle {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
-                height: 10
-                color: "#131720"
+                height: 8
+                color: "#f8fafc"
             }
             Rectangle {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
                 height: 1
-                color: "#2b3344"
+                color: "#e2e8f0"
             }
             Label {
                 anchors.left: parent.left
-                anchors.leftMargin: 18
+                anchors.leftMargin: 16
                 anchors.verticalCenter: parent.verticalCenter
                 text: qsTr("Software Update")
-                font.pixelSize: 15
-                font.weight: Font.DemiBold
-                color: "#eaeef7"
+                font.pixelSize: 14
+                font.weight: Font.Bold
+                color: "#0f172a"
             }
         }
 
         contentItem: ColumnLayout {
-            spacing: 12
+            spacing: 10
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 18
+                spacing: 16
 
                 Label {
                     text: qsTr("Current Version: v%1").arg(AppController.appVersion)
-                    color: "#9fb0cc"
+                    font.pixelSize: 12
+                    color: "#475569"
                 }
 
                 Label {
                     visible: AppController.updateAvailable
                     text: qsTr("Latest Version: v%1").arg(AppController.latestVersion)
-                    font.weight: Font.DemiBold
-                    color: "#86efac"
+                    font.pixelSize: 12
+                    font.weight: Font.Bold
+                    color: "#15803d"
                 }
             }
 
@@ -510,7 +982,8 @@ ApplicationWindow {
                 wrapMode: Text.WordWrap
                 visible: AppController.updateStatusText.length > 0
                 text: AppController.updateStatusText
-                color: "#e2e8f0"
+                font.pixelSize: 12
+                color: "#1e293b"
             }
 
             Label {
@@ -519,28 +992,29 @@ ApplicationWindow {
                 text: qsTr("Package: %1 (%2 MB)")
                       .arg(AppController.updateAssetName)
                       .arg(AppController.updateSizeMb.toFixed(1))
-                font.pixelSize: 12
-                color: "#94a3b8"
+                font.pixelSize: 11
+                color: "#64748b"
             }
 
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 6
+                spacing: 5
                 visible: AppController.updateAvailable && AppController.updateReleaseNotes.length > 0
 
                 Label {
                     text: qsTr("Release Notes:")
+                    font.pixelSize: 12
                     font.weight: Font.DemiBold
-                    color: "#9fb0cc"
+                    color: "#334155"
                 }
 
                 ScrollView {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 160
+                    Layout.preferredHeight: 150
                     clip: true
                     background: Rectangle {
-                        color: "#11151d"
-                        border.color: "#2b3344"
+                        color: "#f8fafc"
+                        border.color: "#cbd5e1"
                         radius: 6
                     }
 
@@ -548,8 +1022,9 @@ ApplicationWindow {
                         readOnly: true
                         selectByMouse: true
                         wrapMode: TextEdit.Wrap
+                        font.pixelSize: 12
                         text: AppController.updateReleaseNotes
-                        color: "#cbd5e1"
+                        color: "#1e293b"
                         background: null
                     }
                 }
@@ -567,9 +1042,11 @@ ApplicationWindow {
             RowLayout {
                 Layout.fillWidth: true
                 Layout.topMargin: 4
-                spacing: 10
+                spacing: 8
 
                 Button {
+                    implicitHeight: 28
+                    font.pixelSize: 12
                     visible: AppController.updateAvailable && !AppController.updateBusy && !AppController.updateForce
                     text: qsTr("Skip This Version")
                     onClicked: AppController.skipUpdateVersion()
@@ -578,18 +1055,24 @@ ApplicationWindow {
                 Item { Layout.fillWidth: true }
 
                 Button {
+                    implicitHeight: 28
+                    font.pixelSize: 12
                     visible: !AppController.updateAvailable && !AppController.updateBusy
                     text: qsTr("Check Again")
                     onClicked: AppController.checkForUpdates()
                 }
 
                 Button {
+                    implicitHeight: 28
+                    font.pixelSize: 12
                     visible: AppController.updateDownloading
                     text: qsTr("Cancel Download")
                     onClicked: AppController.cancelUpdateDownload()
                 }
 
                 Button {
+                    implicitHeight: 28
+                    font.pixelSize: 12
                     visible: !AppController.updateDownloading
                     enabled: !AppController.updateBusy || AppController.updateChecking
                     text: AppController.updateAvailable ? qsTr("Later") : qsTr("Close")
@@ -597,6 +1080,8 @@ ApplicationWindow {
                 }
 
                 Button {
+                    implicitHeight: 28
+                    font.pixelSize: 12
                     visible: AppController.updateAvailable && !AppController.updateDownloading
                     enabled: !AppController.updateBusy
                     highlighted: true
@@ -605,11 +1090,5 @@ ApplicationWindow {
                 }
             }
         }
-    }
-
-    function applySettings() {
-        var br = parseInt(bitrateCombo.currentText) || 4000
-        var fps = parseInt(fpsCombo.currentText) || 30
-        AppController.applyCaptureSettings(sourceCombo.currentIndex, resCombo.currentText, fps, br)
     }
 }

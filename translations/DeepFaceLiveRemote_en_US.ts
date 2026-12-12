@@ -124,10 +124,6 @@
         <translation>Round-Trip Video Latency: %1 ms</translation>
     </message>
     <message>
-        <source>Frames TX/RX/Drop: %1 / %2 / %3</source>
-        <translation>Frames TX/RX/Drop: %1 / %2 / %3</translation>
-    </message>
-    <message>
         <source>Qt %1 | v%2</source>
         <translation>Qt %1 | v%2</translation>
     </message>
@@ -186,6 +182,54 @@
     <message>
         <source>Update Now</source>
         <translation>Update Now</translation>
+    </message>
+    <message>
+        <source>DeepFaceLive Remote</source>
+        <translation>DeepFaceLive Remote</translation>
+    </message>
+    <message>
+        <source>Layout:</source>
+        <translation>Layout:</translation>
+    </message>
+    <message>
+        <source>Dual Monitor</source>
+        <translation>Dual Monitor</translation>
+    </message>
+    <message>
+        <source>Focus + PiP</source>
+        <translation>Focus + PiP</translation>
+    </message>
+    <message>
+        <source>Live Telemetry</source>
+        <translation>Live Telemetry</translation>
+    </message>
+    <message>
+        <source>Uplink (TX)</source>
+        <translation>Uplink (TX)</translation>
+    </message>
+    <message>
+        <source>%1 fps · %2 kbps</source>
+        <translation>%1 fps · %2 kbps</translation>
+    </message>
+    <message>
+        <source>Downlink (RX)</source>
+        <translation>Downlink (RX)</translation>
+    </message>
+    <message>
+        <source>Network RTT</source>
+        <translation>Network RTT</translation>
+    </message>
+    <message>
+        <source>%1 ms</source>
+        <translation>%1 ms</translation>
+    </message>
+    <message>
+        <source>Video Latency</source>
+        <translation>Video Latency</translation>
+    </message>
+    <message>
+        <source>Frames (TX / RX / Dropped)</source>
+        <translation>Frames (TX / RX / Dropped)</translation>
     </message>
 </context>
 <context>
