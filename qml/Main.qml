@@ -6,9 +6,9 @@ import DeepFaceLive.Remote
 
 ApplicationWindow {
     id: root
-    width: 1320
+    width: 1360
     height: 820
-    minimumWidth: 980
+    minimumWidth: 1020
     minimumHeight: 640
     visible: true
     title: qsTr("DeepFaceLive Remote - LAN H.264 Streamer")
@@ -24,12 +24,22 @@ ApplicationWindow {
     palette.highlightedText: "#ffffff"
     palette.accent: "#3b82f6"
 
+    function returnViewLabel(modeKey) {
+        // Reference currentLanguage so bindings re-evaluate immediately alongside retranslate()
+        var _lang = AppController.currentLanguage
+        if (modeKey === "split_compare")
+            return qsTr("Source + Swapped Split")
+        if (modeKey === "source_only")
+            return qsTr("Source Only")
+        return qsTr("Swapped Face (Auto)")
+    }
+
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 14
         spacing: 12
 
-        // ==================== Top Connection & mDNS Bar ====================
+        // ==================== Top Connection, mDNS & Language Bar ====================
         Frame {
             Layout.fillWidth: true
             padding: 10
@@ -51,7 +61,7 @@ ApplicationWindow {
 
                 ComboBox {
                     id: mdnsCombo
-                    Layout.preferredWidth: 270
+                    Layout.preferredWidth: 250
                     model: AppController.discoveredServers
                     textRole: "display"
                     displayText: AppController.discoveredServers.length > 0
@@ -73,7 +83,7 @@ ApplicationWindow {
                 Label { text: qsTr("Host:"); color: "#9fb0cc" }
                 TextField {
                     id: hostField
-                    Layout.preferredWidth: 145
+                    Layout.preferredWidth: 138
                     text: AppController.serverHost
                     enabled: !AppController.connected && !AppController.connecting
                     selectByMouse: true
@@ -83,7 +93,7 @@ ApplicationWindow {
                 Label { text: qsTr("Port:"); color: "#9fb0cc" }
                 TextField {
                     id: portField
-                    Layout.preferredWidth: 70
+                    Layout.preferredWidth: 68
                     text: AppController.serverPort.toString()
                     enabled: !AppController.connected && !AppController.connecting
                     selectByMouse: true
@@ -128,10 +138,39 @@ ApplicationWindow {
                         }
                     }
                 }
+
+                Rectangle { width: 1; height: 24; color: "#2d3548" }
+
+                Label {
+                    text: qsTr("Language:")
+                    color: "#9fb0cc"
+                }
+
+                ComboBox {
+                    id: langCombo
+                    Layout.preferredWidth: 112
+                    model: AppController.availableLanguages
+                    textRole: "label"
+                    valueRole: "code"
+                    Component.onCompleted: {
+                        var idx = indexOfValue(AppController.currentLanguage)
+                        if (idx >= 0)
+                            currentIndex = idx
+                    }
+                    Connections {
+                        target: AppController
+                        function onLanguageChanged() {
+                            var idx = langCombo.indexOfValue(AppController.currentLanguage)
+                            if (idx >= 0 && langCombo.currentIndex !== idx)
+                                langCombo.currentIndex = idx
+                        }
+                    }
+                    onActivated: AppController.setLanguage(currentValue)
+                }
             }
         }
 
-        // ==================== Capture, Encoder & Server Effect Bar ====================
+        // ==================== Capture, Encoder & Return View Bar ====================
         Frame {
             Layout.fillWidth: true
             padding: 10
@@ -148,9 +187,13 @@ ApplicationWindow {
                 Label { text: qsTr("Input Source:"); font.weight: Font.DemiBold; color: "#9fb0cc" }
                 ComboBox {
                     id: sourceCombo
-                    Layout.preferredWidth: 260
+                    Layout.preferredWidth: 250
                     model: AppController.videoSources
                     currentIndex: AppController.currentSourceIndex
+                    onModelChanged: {
+                        if (AppController.currentSourceIndex >= 0 && AppController.currentSourceIndex < count)
+                            currentIndex = AppController.currentSourceIndex
+                    }
                     onActivated: applySettings()
                 }
 
@@ -191,15 +234,15 @@ ApplicationWindow {
                 Label { text: qsTr("Return View:"); font.weight: Font.DemiBold; color: "#9fb0cc" }
                 ComboBox {
                     id: effectCombo
-                    Layout.preferredWidth: 190
-                    textRole: "label"
-                    valueRole: "value"
-                    model: [
-                        { label: qsTr("Swapped Face (Auto)"), value: "merged_or_source" },
-                        { label: qsTr("Source + Swapped Split"), value: "split_compare" },
-                        { label: qsTr("Source Only"), value: "source_only" }
-                    ]
-                    onActivated: AppController.selectEffectMode(currentValue)
+                    Layout.preferredWidth: 195
+                    model: ["merged_or_source", "split_compare", "source_only"]
+                    displayText: root.returnViewLabel(currentText)
+                    delegate: ItemDelegate {
+                        width: effectCombo.width
+                        text: root.returnViewLabel(modelData)
+                        highlighted: effectCombo.highlightedIndex === index
+                    }
+                    onActivated: AppController.selectEffectMode(currentText)
                 }
 
                 Item { Layout.fillWidth: true }
@@ -335,7 +378,6 @@ ApplicationWindow {
                     text: qsTr("TX: %1 fps (%2 kbps)")
                           .arg(AppController.txFps.toFixed(1))
                           .arg(AppController.txBitrateKbps)
-                    font.family: "Consolas"
                     color: "#93c5fd"
                 }
 
@@ -343,19 +385,16 @@ ApplicationWindow {
                     text: qsTr("RX: %1 fps (%2 kbps)")
                           .arg(AppController.rxFps.toFixed(1))
                           .arg(AppController.rxBitrateKbps)
-                    font.family: "Consolas"
                     color: "#86efac"
                 }
 
                 Label {
                     text: qsTr("Ping RTT: %1 ms").arg(AppController.rttMs)
-                    font.family: "Consolas"
                     color: "#e2e8f0"
                 }
 
                 Label {
                     text: qsTr("Round-Trip Video Latency: %1 ms").arg(AppController.videoLatencyMs)
-                    font.family: "Consolas"
                     font.weight: Font.DemiBold
                     color: "#fcd34d"
                 }
@@ -365,7 +404,6 @@ ApplicationWindow {
                           .arg(AppController.txFrames)
                           .arg(AppController.rxFrames)
                           .arg(AppController.droppedFrames)
-                    font.family: "Consolas"
                     color: "#cbd5e1"
                 }
 

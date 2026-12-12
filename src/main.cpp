@@ -1,3 +1,4 @@
+#include "AppController.h"
 #include "MdnsDiscovery.h"
 #include "RemoteStreamClient.h"
 #include "VideoCaptureSource.h"
@@ -7,6 +8,7 @@
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQuickStyle>
+#include <QSettings>
 #include <QTextStream>
 #include <QTimer>
 #include <QVideoSink>
@@ -33,6 +35,37 @@ int runHeadlessSelfTest(QGuiApplication &app,
                         const QString &logPath)
 {
     appendLogLine(logPath, QStringLiteral("[SELF-TEST] Starting components..."));
+
+    // Verify embedded en_US, zh_CN, and ko_KR translations load & resolve both QML and C++ contexts!
+    {
+        QSettings settings;
+        const bool hadSaved = settings.contains(QStringLiteral("ui/language"));
+        const QVariant prevSaved = settings.value(QStringLiteral("ui/language"));
+
+        AppController i18nCheck;
+        i18nCheck.setLanguage(QStringLiteral("zh_CN"));
+        const QString zhBtn = QCoreApplication::translate("Main", "Connect & Stream");
+        const QString zhStat = i18nCheck.statusText();
+        i18nCheck.setLanguage(QStringLiteral("ko_KR"));
+        const QString koBtn = QCoreApplication::translate("Main", "Connect & Stream");
+        const QString koStat = i18nCheck.statusText();
+        i18nCheck.setLanguage(QStringLiteral("en_US"));
+        const QString enBtn = QCoreApplication::translate("Main", "Connect & Stream");
+
+        if (hadSaved) {
+            settings.setValue(QStringLiteral("ui/language"), prevSaved);
+        } else {
+            settings.remove(QStringLiteral("ui/language"));
+        }
+
+        appendLogLine(logPath,
+                      QStringLiteral("[SELF-TEST] I18N zh='%1'/'%2' | ko='%3'/'%4' | en='%5'")
+                          .arg(zhBtn, zhStat, koBtn, koStat, enBtn));
+        if (zhBtn == enBtn || koBtn == enBtn || zhBtn == koBtn) {
+            appendLogLine(logPath, QStringLiteral("[SELF-TEST] ERROR: i18n translation verification failed!"));
+            return 3;
+        }
+    }
     dfl::MdnsDiscovery mdns;
     dfl::VideoCaptureSource capture;
     dfl::RemoteStreamClient client;

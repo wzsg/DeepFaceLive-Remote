@@ -359,6 +359,25 @@ RemoteStreamClient::~RemoteStreamClient()
     m_mediaThread.wait();
 }
 
+QString RemoteStreamClient::statusText() const
+{
+    switch (m_statusKind) {
+    case StatusKind::Disconnected:
+        return tr("Disconnected");
+    case StatusKind::InvalidEndpoint:
+        return tr("Invalid host or port");
+    case StatusKind::Connecting:
+        return tr("Connecting to %1:%2...").arg(m_targetHost).arg(m_targetTcpPort);
+    case StatusKind::Negotiating:
+        return tr("TCP connected, negotiating session...");
+    case StatusKind::Streaming:
+        return tr("Streaming with %1 (UDP:%2)").arg(m_remoteServerName).arg(m_remoteUdpPort);
+    case StatusKind::ConnectionError:
+        return tr("Connection error: %1").arg(m_lastError);
+    }
+    return tr("Disconnected");
+}
+
 void RemoteStreamClient::setRemoteVideoSink(QVideoSink *sink)
 {
     m_remoteSink = sink;
@@ -370,7 +389,8 @@ void RemoteStreamClient::connectToServer(const QString &host, int tcpPort, int f
 
     const QString trimmed = host.trimmed();
     if (trimmed.isEmpty() || tcpPort <= 0 || tcpPort > 65535) {
-        setStatus(QStringLiteral("Invalid host or port"));
+        m_statusKind = StatusKind::InvalidEndpoint;
+        emit stateChanged();
         return;
     }
 
@@ -380,7 +400,9 @@ void RemoteStreamClient::connectToServer(const QString &host, int tcpPort, int f
     m_connected = false;
     m_welcomed = false;
     m_tcpReadBuf.clear();
-    m_statusText = QStringLiteral("Connecting to %1:%2...").arg(trimmed).arg(tcpPort);
+    m_targetHost = trimmed;
+    m_targetTcpPort = tcpPort;
+    m_statusKind = StatusKind::Connecting;
     emit stateChanged();
 
     m_tcp.connectToHost(trimmed, static_cast<quint16>(tcpPort));
@@ -400,14 +422,14 @@ void RemoteStreamClient::disconnectFromServer()
         }
     }
 
-    const bool changed = m_connected || m_connecting;
+    const bool changed = m_connected || m_connecting || (m_statusKind != StatusKind::Disconnected);
     m_connected = false;
     m_connecting = false;
     m_welcomed = false;
     m_sessionId = 0;
     m_stats = MediaStatsSnapshot{};
     m_rttMs = 0;
-    m_statusText = QStringLiteral("Disconnected");
+    m_statusKind = StatusKind::Disconnected;
     if (changed) {
         emit stateChanged();
         emit telemetryChanged();
@@ -477,7 +499,7 @@ void RemoteStreamClient::onTcpConnected()
     m_tcp.setSocketOption(QAbstractSocket::LowDelayOption, 1);
     m_connecting = false;
     m_connected = true;
-    m_statusText = QStringLiteral("TCP connected, negotiating session...");
+    m_statusKind = StatusKind::Negotiating;
     emit stateChanged();
 
     json hello = {
@@ -498,7 +520,7 @@ void RemoteStreamClient::onTcpDisconnected()
     m_connecting = false;
     m_welcomed = false;
     m_sessionId = 0;
-    m_statusText = QStringLiteral("Disconnected");
+    m_statusKind = StatusKind::Disconnected;
     emit stateChanged();
 }
 
@@ -511,7 +533,8 @@ void RemoteStreamClient::onTcpError(QAbstractSocket::SocketError /*err*/)
     m_connected = false;
     m_connecting = false;
     m_welcomed = false;
-    m_statusText = QStringLiteral("Connection error: %1").arg(m_tcp.errorString());
+    m_lastError = m_tcp.errorString();
+    m_statusKind = StatusKind::ConnectionError;
     emit stateChanged();
 }
 
@@ -563,8 +586,8 @@ void RemoteStreamClient::handleJsonMessage(const QByteArray &line)
         }
 
         m_welcomed = true;
-        m_statusText
-            = QStringLiteral("Streaming with %1 (UDP:%2)").arg(m_remoteServerName).arg(udpPort);
+        m_remoteUdpPort = udpPort;
+        m_statusKind = StatusKind::Streaming;
         emit stateChanged();
 
         if (m_worker) {
@@ -628,14 +651,6 @@ void RemoteStreamClient::onWorkerStats(dfl::MediaStatsSnapshot stats)
 {
     m_stats = stats;
     emit telemetryChanged();
-}
-
-void RemoteStreamClient::setStatus(const QString &text)
-{
-    if (m_statusText != text) {
-        m_statusText = text;
-        emit stateChanged();
-    }
 }
 
 } // namespace dfl

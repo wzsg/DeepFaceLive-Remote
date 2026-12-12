@@ -7,6 +7,7 @@
 #include <QObject>
 #include <QString>
 #include <QStringList>
+#include <QTranslator>
 #include <QVariantList>
 #include <QVideoSink>
 #include <QtQml/qqmlregistration.h>
@@ -17,10 +18,12 @@ class AppController : public QObject
     QML_ELEMENT
     QML_SINGLETON
 
-    // App & system metadata
+    // App, system & language metadata
     Q_PROPERTY(QString appVersion READ appVersion CONSTANT)
     Q_PROPERTY(QString qtVersion READ qtVersion CONSTANT)
     Q_PROPERTY(QString platformName READ platformName CONSTANT)
+    Q_PROPERTY(QVariantList availableLanguages READ availableLanguages CONSTANT)
+    Q_PROPERTY(QString currentLanguage READ currentLanguage NOTIFY languageChanged)
 
     // mDNS discovery & connection
     Q_PROPERTY(QVariantList discoveredServers READ discoveredServers NOTIFY discoveredServersChanged)
@@ -58,6 +61,10 @@ public:
     QString appVersion() const;
     QString qtVersion() const;
     QString platformName() const;
+
+    QVariantList availableLanguages() const;
+    QString currentLanguage() const { return m_currentLanguage; }
+    Q_INVOKABLE void setLanguage(const QString &langCode);
 
     QVariantList discoveredServers() const { return m_mdns.servicesVariant(); }
     bool isScanning() const { return m_mdns.isScanning(); }
@@ -108,6 +115,7 @@ public:
     Q_INVOKABLE void requestKeyframe();
 
 signals:
+    void languageChanged();
     void discoveredServersChanged();
     void scanningChanged();
     void serverEndpointChanged();
@@ -118,6 +126,12 @@ signals:
     void telemetryChanged();
 
 private:
+    void applyLanguageInternal(const QString &langCode, bool persist);
+    static QString detectDefaultLanguage();
+
+    QTranslator m_translator;
+    QString m_currentLanguage = QStringLiteral("en_US");
+
     dfl::MdnsDiscovery m_mdns;
     dfl::VideoCaptureSource m_capture;
     dfl::RemoteStreamClient m_client;

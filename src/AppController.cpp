@@ -1,14 +1,23 @@
 #include "AppController.h"
 
+#include <QCoreApplication>
+#include <QLocale>
+#include <QQmlEngine>
+#include <QSettings>
 #include <QSysInfo>
 #include <QTimer>
+#include <QVariantMap>
 
 AppController::AppController(QObject *parent)
     : QObject(parent)
 {
+    // Load persisted language or detect from OS locale before QML binds properties
+    QSettings settings;
+    const QString initialLang = settings.value(QStringLiteral("ui/language"), detectDefaultLanguage()).toString();
+    applyLanguageInternal(initialLang, false);
+
     connect(&m_mdns, &dfl::MdnsDiscovery::servicesChanged, this, [this]() {
         emit discoveredServersChanged();
-        // Auto-populate endpoint if we found a LAN server and aren't connected yet
         if (!m_client.isConnected() && !m_client.isConnecting() && !m_mdns.services().empty()) {
             const auto &first = m_mdns.services().front();
             setServerHost(first.hostAddress);
@@ -51,6 +60,68 @@ AppController::~AppController()
 {
     m_capture.stop();
     m_client.disconnectFromServer();
+}
+
+QString AppController::detectDefaultLanguage()
+{
+    const QLocale sys = QLocale::system();
+    if (sys.language() == QLocale::Chinese) {
+        return QStringLiteral("zh_CN");
+    }
+    if (sys.language() == QLocale::Korean) {
+        return QStringLiteral("ko_KR");
+    }
+    return QStringLiteral("en_US");
+}
+
+QVariantList AppController::availableLanguages() const
+{
+    return {
+        QVariantMap{{QStringLiteral("code"), QStringLiteral("en_US")},
+                    {QStringLiteral("label"), QStringLiteral("English")}},
+        QVariantMap{{QStringLiteral("code"), QStringLiteral("zh_CN")},
+                    {QStringLiteral("label"), QStringLiteral("简体中文")}},
+        QVariantMap{{QStringLiteral("code"), QStringLiteral("ko_KR")},
+                    {QStringLiteral("label"), QStringLiteral("한국어")}},
+    };
+}
+
+void AppController::setLanguage(const QString &langCode)
+{
+    if (langCode != m_currentLanguage) {
+        applyLanguageInternal(langCode, true);
+    }
+}
+
+void AppController::applyLanguageInternal(const QString &langCode, bool persist)
+{
+    QString normalized = langCode;
+    if (normalized != QLatin1String("en_US") && normalized != QLatin1String("zh_CN")
+        && normalized != QLatin1String("ko_KR")) {
+        normalized = QStringLiteral("en_US");
+    }
+
+    QCoreApplication::removeTranslator(&m_translator);
+    if (normalized != QLatin1String("en_US")) {
+        const QString qmPath = QStringLiteral(":/i18n/DeepFaceLiveRemote_%1.qm").arg(normalized);
+        if (m_translator.load(qmPath)) {
+            QCoreApplication::installTranslator(&m_translator);
+        }
+    }
+
+    m_currentLanguage = normalized;
+    if (persist) {
+        QSettings settings;
+        settings.setValue(QStringLiteral("ui/language"), normalized);
+    }
+
+    m_capture.retranslate();
+    m_client.retranslate();
+    emit languageChanged();
+
+    if (QQmlEngine *eng = qmlEngine(this)) {
+        eng->retranslate();
+    }
 }
 
 QString AppController::appVersion() const

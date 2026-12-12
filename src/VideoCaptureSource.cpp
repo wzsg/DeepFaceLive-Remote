@@ -27,7 +27,7 @@ VideoCaptureSource::VideoCaptureSource(QObject *parent)
                 }
             });
 
-    m_sourceNames.append(QStringLiteral("Synthetic Test Pattern (Live Animated)"));
+    m_sourceNames.append(tr("Synthetic Test Pattern (Live Animated)"));
 }
 
 VideoCaptureSource::~VideoCaptureSource()
@@ -40,7 +40,7 @@ void VideoCaptureSource::refreshDevices()
     m_sourceNames.clear();
     m_cameras.clear();
 
-    m_sourceNames.append(QStringLiteral("Synthetic Test Pattern (Live Animated)"));
+    m_sourceNames.append(tr("Synthetic Test Pattern (Live Animated)"));
     const auto inputs = QMediaDevices::videoInputs();
     for (const QCameraDevice &dev : inputs) {
         m_cameras.push_back(dev);
@@ -51,6 +51,14 @@ void VideoCaptureSource::refreshDevices()
         m_currentIndex = 0;
     }
     emit sourcesChanged();
+}
+
+void VideoCaptureSource::retranslate()
+{
+    if (!m_sourceNames.isEmpty()) {
+        m_sourceNames[0] = tr("Synthetic Test Pattern (Live Animated)");
+        emit sourcesChanged();
+    }
 }
 
 void VideoCaptureSource::setPreviewSink(QVideoSink *sink)

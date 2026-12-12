@@ -19,6 +19,7 @@ find_package(Qt6 6.8 REQUIRED COMPONENTS
     Multimedia
     Quick
     QuickControls2
+    LinguistTools
 )
 
 find_package(nlohmann_json CONFIG REQUIRED)
@@ -69,6 +70,18 @@ qt_add_qml_module(DeepFaceLiveRemote
     SOURCES
         src/AppController.h
         src/AppController.cpp
+)
+
+set(DFL_TS_FILES
+    translations/DeepFaceLiveRemote_en_US.ts
+    translations/DeepFaceLiveRemote_zh_CN.ts
+    translations/DeepFaceLiveRemote_ko_KR.ts
+)
+qt_add_translation(DFL_QM_FILES ${DFL_TS_FILES})
+qt_add_resources(DeepFaceLiveRemote "app_i18n"
+    PREFIX "/i18n"
+    BASE "${CMAKE_CURRENT_BINARY_DIR}"
+    FILES ${DFL_QM_FILES}
 )
 
 target_include_directories(DeepFaceLiveRemote PRIVATE

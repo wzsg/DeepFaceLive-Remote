@@ -29,6 +29,7 @@ public:
     bool isRunning() const { return m_running; }
 
     void refreshDevices();
+    void retranslate();
     void setPreviewSink(QVideoSink *sink);
     void configure(int sourceIndex, int width, int height, int fps);
     void start();

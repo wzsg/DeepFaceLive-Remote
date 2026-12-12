@@ -112,9 +112,10 @@ public:
 
     bool isConnected() const { return m_connected; }
     bool isConnecting() const { return m_connecting; }
-    QString statusText() const { return m_statusText; }
+    QString statusText() const;
     QString remoteServerName() const { return m_remoteServerName; }
     QString effectMode() const { return m_effectMode; }
+    void retranslate() { emit stateChanged(); }
 
     int rttMs() const { return m_rttMs; }
     const MediaStatsSnapshot &mediaStats() const { return m_stats; }
@@ -142,9 +143,18 @@ private slots:
     void onWorkerStats(dfl::MediaStatsSnapshot stats);
 
 private:
+    enum class StatusKind
+    {
+        Disconnected,
+        InvalidEndpoint,
+        Connecting,
+        Negotiating,
+        Streaming,
+        ConnectionError
+    };
+
     void sendTcpJson(const QByteArray &jsonLine);
     void handleJsonMessage(const QByteArray &line);
-    void setStatus(const QString &text);
 
     QTcpSocket m_tcp;
     QTimer m_pingTimer;
@@ -165,7 +175,11 @@ private:
     int m_cfgFps = 30;
     int m_cfgBitrateKbps = 4000;
 
-    QString m_statusText = QStringLiteral("Disconnected");
+    StatusKind m_statusKind = StatusKind::Disconnected;
+    QString m_targetHost;
+    int m_targetTcpPort = 9000;
+    int m_remoteUdpPort = 9001;
+    QString m_lastError;
     QString m_remoteServerName;
     QString m_effectMode = QStringLiteral("merged_or_source");
     int m_rttMs = 0;
