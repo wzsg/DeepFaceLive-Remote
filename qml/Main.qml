@@ -409,10 +409,199 @@ ApplicationWindow {
 
                 Item { Layout.fillWidth: true }
 
+                Button {
+                    id: updateBtn
+                    implicitHeight: 26
+                    leftPadding: 10
+                    rightPadding: 10
+                    text: AppController.updateAvailable
+                          ? qsTr("New v%1").arg(AppController.latestVersion)
+                          : (AppController.updateChecking ? qsTr("Checking...") : qsTr("Check Update"))
+                    highlighted: AppController.updateAvailable
+                    onClicked: {
+                        if (AppController.updateAvailable)
+                            AppController.openUpdateDialog()
+                        else
+                            AppController.checkForUpdates()
+                    }
+                }
+
                 Label {
                     text: qsTr("Qt %1 | v%2").arg(AppController.qtVersion).arg(AppController.appVersion)
                     font.pixelSize: 12
                     color: "#64748b"
+                }
+            }
+        }
+    }
+
+    // ==================== Auto-Update Modal Dialog ====================
+    Dialog {
+        id: updateDialog
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: 520
+        modal: true
+        padding: 18
+        visible: AppController.updateDialogVisible
+        closePolicy: AppController.updateDownloading
+                     ? Popup.NoAutoClose
+                     : (Popup.CloseOnEscape | Popup.CloseOnPressOutside)
+        onClosed: AppController.closeUpdateDialog()
+
+        background: Rectangle {
+            color: "#191e28"
+            border.color: "#334155"
+            border.width: 1
+            radius: 10
+        }
+
+        header: Rectangle {
+            color: "#131720"
+            height: 46
+            radius: 10
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                height: 10
+                color: "#131720"
+            }
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                height: 1
+                color: "#2b3344"
+            }
+            Label {
+                anchors.left: parent.left
+                anchors.leftMargin: 18
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("Software Update")
+                font.pixelSize: 15
+                font.weight: Font.DemiBold
+                color: "#eaeef7"
+            }
+        }
+
+        contentItem: ColumnLayout {
+            spacing: 12
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 18
+
+                Label {
+                    text: qsTr("Current Version: v%1").arg(AppController.appVersion)
+                    color: "#9fb0cc"
+                }
+
+                Label {
+                    visible: AppController.updateAvailable
+                    text: qsTr("Latest Version: v%1").arg(AppController.latestVersion)
+                    font.weight: Font.DemiBold
+                    color: "#86efac"
+                }
+            }
+
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                visible: AppController.updateStatusText.length > 0
+                text: AppController.updateStatusText
+                color: "#e2e8f0"
+            }
+
+            Label {
+                Layout.fillWidth: true
+                visible: AppController.updateAvailable && AppController.updateAssetName.length > 0
+                text: qsTr("Package: %1 (%2 MB)")
+                      .arg(AppController.updateAssetName)
+                      .arg(AppController.updateSizeMb.toFixed(1))
+                font.pixelSize: 12
+                color: "#94a3b8"
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 6
+                visible: AppController.updateAvailable && AppController.updateReleaseNotes.length > 0
+
+                Label {
+                    text: qsTr("Release Notes:")
+                    font.weight: Font.DemiBold
+                    color: "#9fb0cc"
+                }
+
+                ScrollView {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 160
+                    clip: true
+                    background: Rectangle {
+                        color: "#11151d"
+                        border.color: "#2b3344"
+                        radius: 6
+                    }
+
+                    TextArea {
+                        readOnly: true
+                        selectByMouse: true
+                        wrapMode: TextEdit.Wrap
+                        text: AppController.updateReleaseNotes
+                        color: "#cbd5e1"
+                        background: null
+                    }
+                }
+            }
+
+            ProgressBar {
+                Layout.fillWidth: true
+                visible: AppController.updateBusy
+                indeterminate: AppController.updateChecking
+                from: 0.0
+                to: 1.0
+                value: AppController.updateProgress
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.topMargin: 4
+                spacing: 10
+
+                Button {
+                    visible: AppController.updateAvailable && !AppController.updateBusy && !AppController.updateForce
+                    text: qsTr("Skip This Version")
+                    onClicked: AppController.skipUpdateVersion()
+                }
+
+                Item { Layout.fillWidth: true }
+
+                Button {
+                    visible: !AppController.updateAvailable && !AppController.updateBusy
+                    text: qsTr("Check Again")
+                    onClicked: AppController.checkForUpdates()
+                }
+
+                Button {
+                    visible: AppController.updateDownloading
+                    text: qsTr("Cancel Download")
+                    onClicked: AppController.cancelUpdateDownload()
+                }
+
+                Button {
+                    visible: !AppController.updateDownloading
+                    enabled: !AppController.updateBusy || AppController.updateChecking
+                    text: AppController.updateAvailable ? qsTr("Later") : qsTr("Close")
+                    onClicked: AppController.closeUpdateDialog()
+                }
+
+                Button {
+                    visible: AppController.updateAvailable && !AppController.updateDownloading
+                    enabled: !AppController.updateBusy
+                    highlighted: true
+                    text: qsTr("Update Now")
+                    onClicked: AppController.startUpdate()
                 }
             }
         }

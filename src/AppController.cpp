@@ -48,11 +48,28 @@ AppController::AppController(QObject *parent)
             this,
             &AppController::telemetryChanged);
 
+    connect(&m_updater, &dfl::AutoUpdater::stateChanged, this, &AppController::updateStateChanged);
+    connect(&m_updater,
+            &dfl::AutoUpdater::progressChanged,
+            this,
+            &AppController::updateStateChanged);
+    connect(&m_updater, &dfl::AutoUpdater::promptUpdateRequested, this, [this]() {
+        // Do not interrupt active streaming with a modal dialog; bottom badge still lights up
+        if (!m_client.isConnected() && !m_client.isConnecting()) {
+            setUpdateDialogVisible(true);
+        }
+    });
+
     // Start local preview & auto-scan LAN on startup
     QTimer::singleShot(100, this, [this]() {
         m_capture.refreshDevices();
         m_capture.start();
         m_mdns.startScan(1500);
+    });
+
+    // Silent non-blocking update check 2s after startup
+    QTimer::singleShot(2000, this, [this]() {
+        m_updater.checkForUpdates(true);
     });
 }
 
@@ -117,6 +134,7 @@ void AppController::applyLanguageInternal(const QString &langCode, bool persist)
 
     m_capture.retranslate();
     m_client.retranslate();
+    m_updater.retranslate();
     emit languageChanged();
 
     if (QQmlEngine *eng = qmlEngine(this)) {
@@ -259,4 +277,47 @@ void AppController::selectEffectMode(const QString &mode)
 void AppController::requestKeyframe()
 {
     m_client.requestRemoteKeyframe();
+}
+
+void AppController::setUpdateDialogVisible(bool visible)
+{
+    if (m_updateDialogVisible != visible) {
+        m_updateDialogVisible = visible;
+        emit updateDialogVisibleChanged();
+    }
+}
+
+void AppController::checkForUpdates()
+{
+    setUpdateDialogVisible(true);
+    m_updater.checkForUpdates(false);
+}
+
+void AppController::openUpdateDialog()
+{
+    setUpdateDialogVisible(true);
+    if (!m_updater.isUpdateAvailable() && !m_updater.isBusy()) {
+        m_updater.checkForUpdates(false);
+    }
+}
+
+void AppController::closeUpdateDialog()
+{
+    setUpdateDialogVisible(false);
+}
+
+void AppController::startUpdate()
+{
+    m_updater.startDownloadAndInstall();
+}
+
+void AppController::cancelUpdateDownload()
+{
+    m_updater.cancelDownload();
+}
+
+void AppController::skipUpdateVersion()
+{
+    m_updater.skipCurrentUpdateVersion();
+    setUpdateDialogVisible(false);
 }

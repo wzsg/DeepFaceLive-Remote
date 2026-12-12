@@ -81,7 +81,12 @@ jobs:
           }
           Write-Output "Detected VS version '$installVer' -> using preset '$cfgPreset'"
 
-          cmake --preset $cfgPreset
+          $verArgs = @()
+          if ($env:GITHUB_REF_TYPE -eq "tag") {
+            $verArgs += "-DDFL_VERSION_OVERRIDE=$env:GITHUB_REF_NAME"
+          }
+
+          cmake --preset $cfgPreset @verArgs
           cmake --build --preset $bldPreset --parallel
 
           New-Item -ItemType Directory -Path dist -Force | Out-Null
@@ -144,7 +149,11 @@ jobs:
 
       - name: Configure & Build (Release)
         run: |
-          cmake --preset macos-release
+          VER_ARG=""
+          if [ "${GITHUB_REF_TYPE:-}" = "tag" ]; then
+            VER_ARG="-DDFL_VERSION_OVERRIDE=${GITHUB_REF_NAME}"
+          fi
+          cmake --preset macos-release $VER_ARG
           cmake --build --preset macos-release --parallel
 
       - name: Deploy .app Bundle & Create .dmg Installer
@@ -231,7 +240,11 @@ jobs:
 
       - name: Configure & Build (Release)
         run: |
-          cmake --preset linux-release
+          VER_ARG=""
+          if [ "${GITHUB_REF_TYPE:-}" = "tag" ]; then
+            VER_ARG="-DDFL_VERSION_OVERRIDE=${GITHUB_REF_NAME}"
+          fi
+          cmake --preset linux-release $VER_ARG
           cmake --build --preset linux-release --parallel
 
       - name: Package Linux .AppImage & Self-Contained .deb
@@ -304,7 +317,11 @@ jobs:
           APPIMAGE_EXTRACT_AND_RUN=1 ARCH=x86_64 ./appimagetool AppDir dist/DeepFaceLiveRemote-linux-x86_64.AppImage
 
           # 3. Build Self-Contained Debian/Ubuntu .deb Installer
-          VERSION="$(grep -E 'VERSION [0-9]+\.[0-9]+\.[0-9]+' CMakeLists.txt | head -n1 | awk '{print $2}')"
+          if [ "${GITHUB_REF_TYPE:-}" = "tag" ]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION="$(grep -E 'DFL_EFFECTIVE_VERSION "[0-9]+\.[0-9]+\.[0-9]+"' CMakeLists.txt | head -n1 | tr -d '"' | awk '{print $2}')"
+          fi
           mkdir -p deb_pkg/DEBIAN deb_pkg/opt/DeepFaceLiveRemote deb_pkg/usr/bin deb_pkg/usr/share/applications deb_pkg/usr/share/icons/hicolor/scalable/apps
           cp -a AppDir/usr/* deb_pkg/opt/DeepFaceLiveRemote/
           cp packaging/deepfacelive-remote.svg deb_pkg/usr/share/icons/hicolor/scalable/apps/
@@ -327,7 +344,7 @@ jobs:
           Section: video
           Priority: optional
           Architecture: amd64
-          Depends: libc6, libgl1, libx11-6, libxcb1, libpulse0
+          Depends: libc6, libgl1, libx11-6, libxcb1, libpulse0, libssl3t64 | libssl3
           Maintainer: wzsg <754649+wzsg@users.noreply.github.com>
           Description: Cross-platform LAN H.264 Remote Video Streamer for DeepFaceLive
           EOF
@@ -348,21 +365,33 @@ jobs:
   # 4. Automatic GitHub Release on Version Tags (v*)
   # ============================================================================
   release:
-    name: Publish GitHub Release
+    name: Publish GitHub Release & Manifest
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [windows, macos, linux]
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout repository for manifest generator & git notes
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
       - name: Download all platform installers
         uses: actions/download-artifact@v4
         with:
           path: release_assets
           merge-multiple: true
 
-      - name: List release assets
-        run: ls -lh release_assets/
+      - name: Generate latest.json auto-update manifest
+        run: |
+          python3 packaging/generate_manifest.py \
+            --repo "${GITHUB_REPOSITORY}" \
+            --tag "${GITHUB_REF_NAME}" \
+            --assets-dir release_assets \
+            --output release_assets/latest.json
+          cat release_assets/latest.json
+          ls -lh release_assets/
 
-      - name: Create GitHub Release & Upload Installers
+      - name: Create GitHub Release & Upload Installers + latest.json
         uses: softprops/action-gh-release@v2
         with:
           files: release_assets/*

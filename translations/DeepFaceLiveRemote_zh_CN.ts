@@ -131,6 +131,165 @@
         <source>Qt %1 | v%2</source>
         <translation>Qt %1 | v%2</translation>
     </message>
+    <message>
+        <source>New v%1</source>
+        <translation>新版本 v%1</translation>
+    </message>
+    <message>
+        <source>Checking...</source>
+        <translation>检查中...</translation>
+    </message>
+    <message>
+        <source>Check Update</source>
+        <translation>检查更新</translation>
+    </message>
+    <message>
+        <source>Software Update</source>
+        <translation>软件自动更新</translation>
+    </message>
+    <message>
+        <source>Current Version: v%1</source>
+        <translation>当前版本：v%1</translation>
+    </message>
+    <message>
+        <source>Latest Version: v%1</source>
+        <translation>最新版本：v%1</translation>
+    </message>
+    <message>
+        <source>Package: %1 (%2 MB)</source>
+        <translation>安装包：%1 (%2 MB)</translation>
+    </message>
+    <message>
+        <source>Release Notes:</source>
+        <translation>更新说明：</translation>
+    </message>
+    <message>
+        <source>Skip This Version</source>
+        <translation>跳过此版本</translation>
+    </message>
+    <message>
+        <source>Check Again</source>
+        <translation>重新检查</translation>
+    </message>
+    <message>
+        <source>Cancel Download</source>
+        <translation>取消下载</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation>稍后更新</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>关闭</translation>
+    </message>
+    <message>
+        <source>Update Now</source>
+        <translation>立即更新</translation>
+    </message>
+</context>
+<context>
+    <name>dfl::AutoUpdater</name>
+    <message>
+        <source>Checking for updates...</source>
+        <translation>正在检查更新...</translation>
+    </message>
+    <message>
+        <source>You are running the latest version (v%1).</source>
+        <translation>当前已是最新版本 (v%1)。</translation>
+    </message>
+    <message>
+        <source>New version v%1 is available!</source>
+        <translation>发现新版本 v%1！</translation>
+    </message>
+    <message>
+        <source>Downloading update (%1%)...</source>
+        <translation>正在下载更新包 (%1%)...</translation>
+    </message>
+    <message>
+        <source>Verifying SHA-256 checksum...</source>
+        <translation>正在校验 SHA-256 完整性...</translation>
+    </message>
+    <message>
+        <source>Applying update and restarting...</source>
+        <translation>正在安装更新并自动重启...</translation>
+    </message>
+    <message>
+        <source>Update verified and ready: %1</source>
+        <translation>更新包校验通过并已就绪：%1</translation>
+    </message>
+    <message>
+        <source>Update error: %1</source>
+        <translation>更新失败：%1</translation>
+    </message>
+    <message>
+        <source>Invalid update manifest JSON.</source>
+        <translation>更新清单 JSON 格式无效。</translation>
+    </message>
+    <message>
+        <source>No platform assets in manifest.</source>
+        <translation>更新清单中未包含安装包列表。</translation>
+    </message>
+    <message>
+        <source>No compatible package for this platform.</source>
+        <translation>未找到适用于当前系统的安装包。</translation>
+    </message>
+    <message>
+        <source>Incomplete asset metadata in manifest.</source>
+        <translation>清单中的安装包校验信息不完整。</translation>
+    </message>
+    <message>
+        <source>Cannot create temporary update directory.</source>
+        <translation>无法创建更新临时目录。</translation>
+    </message>
+    <message>
+        <source>Cannot open temporary file for writing.</source>
+        <translation>无法写入临时更新文件。</translation>
+    </message>
+    <message>
+        <source>Downloaded file size mismatch.</source>
+        <translation>下载的文件大小与清单不符。</translation>
+    </message>
+    <message>
+        <source>SHA-256 checksum verification failed.</source>
+        <translation>SHA-256 哈希校验失败，文件可能已损坏。</translation>
+    </message>
+    <message>
+        <source>Failed to finalize downloaded installer file.</source>
+        <translation>无法保存最终安装包文件。</translation>
+    </message>
+    <message>
+        <source>Network request timed out.</source>
+        <translation>网络请求超时。</translation>
+    </message>
+    <message>
+        <source>Cannot write Windows update helper script.</source>
+        <translation>无法写入 Windows 更新辅助脚本。</translation>
+    </message>
+    <message>
+        <source>Failed to launch Windows updater process.</source>
+        <translation>无法启动 Windows 更新安装进程。</translation>
+    </message>
+    <message>
+        <source>Cannot write macOS update helper script.</source>
+        <translation>无法写入 macOS 更新辅助脚本。</translation>
+    </message>
+    <message>
+        <source>Failed to launch macOS updater script.</source>
+        <translation>无法启动 macOS 更新安装脚本。</translation>
+    </message>
+    <message>
+        <source>Cannot write updated AppImage.</source>
+        <translation>无法写入新版 AppImage 文件。</translation>
+    </message>
+    <message>
+        <source>Failed to replace existing AppImage file.</source>
+        <translation>替换当前 AppImage 文件失败。</translation>
+    </message>
+    <message>
+        <source>Auto-install is not supported on this OS.</source>
+        <translation>当前操作系统暂不支持自动覆盖安装。</translation>
+    </message>
 </context>
 <context>
     <name>dfl::RemoteStreamClient</name>

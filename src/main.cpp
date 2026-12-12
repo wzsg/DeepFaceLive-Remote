@@ -1,4 +1,5 @@
 #include "AppController.h"
+#include "AutoUpdater.h"
 #include "MdnsDiscovery.h"
 #include "RemoteStreamClient.h"
 #include "VideoCaptureSource.h"
@@ -156,6 +157,77 @@ int runHeadlessSelfTest(QGuiApplication &app,
     return app.exec();
 }
 
+int runUpdaterSelfTest(QGuiApplication &app,
+                       const QString &manifestUrl,
+                       const QString &badManifestUrl,
+                       const QString &logPath)
+{
+    appendLogLine(logPath,
+                  QStringLiteral("[UPDATER-TEST] Testing manifestUrl=%1").arg(manifestUrl));
+
+    auto *updater = new dfl::AutoUpdater(&app);
+    updater->setDryRunInstall(true);
+    updater->setManifestUrl(QUrl(manifestUrl));
+
+    int phase = 1; // 1 = check & download valid update; 2 = verify bad sha256 rejected
+    QObject::connect(updater, &dfl::AutoUpdater::stateChanged, &app, [&]() {
+        const auto st = updater->state();
+        appendLogLine(logPath,
+                      QStringLiteral("[UPDATER-TEST] phase=%1 state=%2 status='%3'")
+                          .arg(phase)
+                          .arg(static_cast<int>(st))
+                          .arg(updater->statusText()));
+
+        if (phase == 1) {
+            if (st == dfl::AutoUpdater::State::UpdateAvailable) {
+                appendLogLine(logPath,
+                              QStringLiteral("[UPDATER-TEST] Found v%1 asset='%2' size=%3")
+                                  .arg(updater->latestVersion(), updater->assetName())
+                                  .arg(updater->assetSize()));
+                updater->startDownloadAndInstall();
+            } else if (st == dfl::AutoUpdater::State::ReadyDryRun) {
+                appendLogLine(logPath,
+                              QStringLiteral("[UPDATER-TEST] Valid SHA-256 verified: '%1'")
+                                  .arg(updater->verifiedFilePath()));
+                if (badManifestUrl.isEmpty()) {
+                    app.exit(0);
+                    return;
+                }
+                phase = 2;
+                updater->setManifestUrl(QUrl(badManifestUrl));
+                updater->checkForUpdates(false);
+            } else if (st == dfl::AutoUpdater::State::Error
+                       || st == dfl::AutoUpdater::State::UpToDate) {
+                appendLogLine(logPath, QStringLiteral("[UPDATER-TEST] FAIL in phase 1"));
+                app.exit(4);
+            }
+        } else if (phase == 2) {
+            if (st == dfl::AutoUpdater::State::UpdateAvailable) {
+                updater->startDownloadAndInstall();
+            } else if (st == dfl::AutoUpdater::State::Error) {
+                appendLogLine(
+                    logPath,
+                    QStringLiteral("[UPDATER-TEST] Corrupted SHA-256 properly rejected: '%1'")
+                        .arg(updater->statusText()));
+                app.exit(0);
+            } else if (st == dfl::AutoUpdater::State::ReadyDryRun) {
+                appendLogLine(
+                    logPath,
+                    QStringLiteral("[UPDATER-TEST] FAIL: Corrupted SHA-256 was not rejected!"));
+                app.exit(5);
+            }
+        }
+    });
+
+    QTimer::singleShot(15000, &app, [&]() {
+        appendLogLine(logPath, QStringLiteral("[UPDATER-TEST] FAIL: Timed out!"));
+        app.exit(6);
+    });
+
+    QTimer::singleShot(50, &app, [updater]() { updater->checkForUpdates(false); });
+    return app.exec();
+}
+
 } // namespace
 
 int main(int argc, char *argv[])
@@ -184,11 +256,28 @@ int main(int argc, char *argv[])
                                   QStringLiteral("Self-test output log file."),
                                   QStringLiteral("path"),
                                   QString());
+    QCommandLineOption testUpdaterOpt(QStringLiteral("test-updater"),
+                                      QStringLiteral("Run automated AutoUpdater verification against manifest URL."),
+                                      QStringLiteral("url"),
+                                      QString());
+    QCommandLineOption testBadUpdaterOpt(QStringLiteral("test-bad-updater"),
+                                         QStringLiteral("Optional corrupted-SHA256 manifest URL to verify rejection."),
+                                         QStringLiteral("url"),
+                                         QString());
     parser.addOption(selfTestOpt);
     parser.addOption(hostOpt);
     parser.addOption(portOpt);
     parser.addOption(logFileOpt);
+    parser.addOption(testUpdaterOpt);
+    parser.addOption(testBadUpdaterOpt);
     parser.parse(app.arguments());
+
+    if (parser.isSet(testUpdaterOpt)) {
+        return runUpdaterSelfTest(app,
+                                  parser.value(testUpdaterOpt),
+                                  parser.value(testBadUpdaterOpt),
+                                  parser.value(logFileOpt));
+    }
 
     if (parser.isSet(selfTestOpt)) {
         return runHeadlessSelfTest(

@@ -131,6 +131,165 @@
         <source>Qt %1 | v%2</source>
         <translation>Qt %1 | v%2</translation>
     </message>
+    <message>
+        <source>New v%1</source>
+        <translation>신규 v%1</translation>
+    </message>
+    <message>
+        <source>Checking...</source>
+        <translation>확인 중...</translation>
+    </message>
+    <message>
+        <source>Check Update</source>
+        <translation>업데이트 확인</translation>
+    </message>
+    <message>
+        <source>Software Update</source>
+        <translation>소프트웨어 업데이트</translation>
+    </message>
+    <message>
+        <source>Current Version: v%1</source>
+        <translation>현재 버전: v%1</translation>
+    </message>
+    <message>
+        <source>Latest Version: v%1</source>
+        <translation>최신 버전: v%1</translation>
+    </message>
+    <message>
+        <source>Package: %1 (%2 MB)</source>
+        <translation>패키지: %1 (%2 MB)</translation>
+    </message>
+    <message>
+        <source>Release Notes:</source>
+        <translation>릴리스 노트:</translation>
+    </message>
+    <message>
+        <source>Skip This Version</source>
+        <translation>이 버전 건너뛰기</translation>
+    </message>
+    <message>
+        <source>Check Again</source>
+        <translation>다시 확인</translation>
+    </message>
+    <message>
+        <source>Cancel Download</source>
+        <translation>다운로드 취소</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation>나중에</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>닫기</translation>
+    </message>
+    <message>
+        <source>Update Now</source>
+        <translation>지금 업데이트</translation>
+    </message>
+</context>
+<context>
+    <name>dfl::AutoUpdater</name>
+    <message>
+        <source>Checking for updates...</source>
+        <translation>업데이트를 확인하는 중...</translation>
+    </message>
+    <message>
+        <source>You are running the latest version (v%1).</source>
+        <translation>최신 버전(v%1)을 사용 중입니다.</translation>
+    </message>
+    <message>
+        <source>New version v%1 is available!</source>
+        <translation>새 버전 v%1을(를) 사용할 수 있습니다!</translation>
+    </message>
+    <message>
+        <source>Downloading update (%1%)...</source>
+        <translation>업데이트 다운로드 중 (%1%)...</translation>
+    </message>
+    <message>
+        <source>Verifying SHA-256 checksum...</source>
+        <translation>SHA-256 체크섬 검증 중...</translation>
+    </message>
+    <message>
+        <source>Applying update and restarting...</source>
+        <translation>업데이트 적용 및 재시작 중...</translation>
+    </message>
+    <message>
+        <source>Update verified and ready: %1</source>
+        <translation>업데이트 검증 완료 및 준비됨: %1</translation>
+    </message>
+    <message>
+        <source>Update error: %1</source>
+        <translation>업데이트 오류: %1</translation>
+    </message>
+    <message>
+        <source>Invalid update manifest JSON.</source>
+        <translation>잘못된 업데이트 매니페스트 JSON 형식입니다.</translation>
+    </message>
+    <message>
+        <source>No platform assets in manifest.</source>
+        <translation>매니페스트에 플랫폼 패키지가 없습니다.</translation>
+    </message>
+    <message>
+        <source>No compatible package for this platform.</source>
+        <translation>현재 운영 체제와 호환되는 패키지가 없습니다.</translation>
+    </message>
+    <message>
+        <source>Incomplete asset metadata in manifest.</source>
+        <translation>매니페스트의 패키지 메타데이터가 불완전합니다.</translation>
+    </message>
+    <message>
+        <source>Cannot create temporary update directory.</source>
+        <translation>임시 업데이트 디렉터리를 생성할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Cannot open temporary file for writing.</source>
+        <translation>쓰기용 임시 파일을 열 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Downloaded file size mismatch.</source>
+        <translation>다운로드한 파일 크기가 일치하지 않습니다.</translation>
+    </message>
+    <message>
+        <source>SHA-256 checksum verification failed.</source>
+        <translation>SHA-256 체크섬 검증에 실패했습니다.</translation>
+    </message>
+    <message>
+        <source>Failed to finalize downloaded installer file.</source>
+        <translation>다운로드한 설치 파일을 저장하지 못했습니다.</translation>
+    </message>
+    <message>
+        <source>Network request timed out.</source>
+        <translation>네트워크 요청 시간이 초과되었습니다.</translation>
+    </message>
+    <message>
+        <source>Cannot write Windows update helper script.</source>
+        <translation>Windows 업데이트 보조 스크립트를 작성할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Failed to launch Windows updater process.</source>
+        <translation>Windows 업데이터 프로세스를 시작하지 못했습니다.</translation>
+    </message>
+    <message>
+        <source>Cannot write macOS update helper script.</source>
+        <translation>macOS 업데이트 보조 스크립트를 작성할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Failed to launch macOS updater script.</source>
+        <translation>macOS 업데이터 스크립트를 시작하지 못했습니다.</translation>
+    </message>
+    <message>
+        <source>Cannot write updated AppImage.</source>
+        <translation>새 AppImage 파일을 쓸 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Failed to replace existing AppImage file.</source>
+        <translation>기존 AppImage 파일을 교체하지 못했습니다.</translation>
+    </message>
+    <message>
+        <source>Auto-install is not supported on this OS.</source>
+        <translation>이 운영 체제에서는 자동 설치가 지원되지 않습니다.</translation>
+    </message>
 </context>
 <context>
     <name>dfl::RemoteStreamClient</name>

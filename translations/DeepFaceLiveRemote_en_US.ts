@@ -131,6 +131,165 @@
         <source>Qt %1 | v%2</source>
         <translation>Qt %1 | v%2</translation>
     </message>
+    <message>
+        <source>New v%1</source>
+        <translation>New v%1</translation>
+    </message>
+    <message>
+        <source>Checking...</source>
+        <translation>Checking...</translation>
+    </message>
+    <message>
+        <source>Check Update</source>
+        <translation>Check Update</translation>
+    </message>
+    <message>
+        <source>Software Update</source>
+        <translation>Software Update</translation>
+    </message>
+    <message>
+        <source>Current Version: v%1</source>
+        <translation>Current Version: v%1</translation>
+    </message>
+    <message>
+        <source>Latest Version: v%1</source>
+        <translation>Latest Version: v%1</translation>
+    </message>
+    <message>
+        <source>Package: %1 (%2 MB)</source>
+        <translation>Package: %1 (%2 MB)</translation>
+    </message>
+    <message>
+        <source>Release Notes:</source>
+        <translation>Release Notes:</translation>
+    </message>
+    <message>
+        <source>Skip This Version</source>
+        <translation>Skip This Version</translation>
+    </message>
+    <message>
+        <source>Check Again</source>
+        <translation>Check Again</translation>
+    </message>
+    <message>
+        <source>Cancel Download</source>
+        <translation>Cancel Download</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation>Later</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <source>Update Now</source>
+        <translation>Update Now</translation>
+    </message>
+</context>
+<context>
+    <name>dfl::AutoUpdater</name>
+    <message>
+        <source>Checking for updates...</source>
+        <translation>Checking for updates...</translation>
+    </message>
+    <message>
+        <source>You are running the latest version (v%1).</source>
+        <translation>You are running the latest version (v%1).</translation>
+    </message>
+    <message>
+        <source>New version v%1 is available!</source>
+        <translation>New version v%1 is available!</translation>
+    </message>
+    <message>
+        <source>Downloading update (%1%)...</source>
+        <translation>Downloading update (%1%)...</translation>
+    </message>
+    <message>
+        <source>Verifying SHA-256 checksum...</source>
+        <translation>Verifying SHA-256 checksum...</translation>
+    </message>
+    <message>
+        <source>Applying update and restarting...</source>
+        <translation>Applying update and restarting...</translation>
+    </message>
+    <message>
+        <source>Update verified and ready: %1</source>
+        <translation>Update verified and ready: %1</translation>
+    </message>
+    <message>
+        <source>Update error: %1</source>
+        <translation>Update error: %1</translation>
+    </message>
+    <message>
+        <source>Invalid update manifest JSON.</source>
+        <translation>Invalid update manifest JSON.</translation>
+    </message>
+    <message>
+        <source>No platform assets in manifest.</source>
+        <translation>No platform assets in manifest.</translation>
+    </message>
+    <message>
+        <source>No compatible package for this platform.</source>
+        <translation>No compatible package for this platform.</translation>
+    </message>
+    <message>
+        <source>Incomplete asset metadata in manifest.</source>
+        <translation>Incomplete asset metadata in manifest.</translation>
+    </message>
+    <message>
+        <source>Cannot create temporary update directory.</source>
+        <translation>Cannot create temporary update directory.</translation>
+    </message>
+    <message>
+        <source>Cannot open temporary file for writing.</source>
+        <translation>Cannot open temporary file for writing.</translation>
+    </message>
+    <message>
+        <source>Downloaded file size mismatch.</source>
+        <translation>Downloaded file size mismatch.</translation>
+    </message>
+    <message>
+        <source>SHA-256 checksum verification failed.</source>
+        <translation>SHA-256 checksum verification failed.</translation>
+    </message>
+    <message>
+        <source>Failed to finalize downloaded installer file.</source>
+        <translation>Failed to finalize downloaded installer file.</translation>
+    </message>
+    <message>
+        <source>Network request timed out.</source>
+        <translation>Network request timed out.</translation>
+    </message>
+    <message>
+        <source>Cannot write Windows update helper script.</source>
+        <translation>Cannot write Windows update helper script.</translation>
+    </message>
+    <message>
+        <source>Failed to launch Windows updater process.</source>
+        <translation>Failed to launch Windows updater process.</translation>
+    </message>
+    <message>
+        <source>Cannot write macOS update helper script.</source>
+        <translation>Cannot write macOS update helper script.</translation>
+    </message>
+    <message>
+        <source>Failed to launch macOS updater script.</source>
+        <translation>Failed to launch macOS updater script.</translation>
+    </message>
+    <message>
+        <source>Cannot write updated AppImage.</source>
+        <translation>Cannot write updated AppImage.</translation>
+    </message>
+    <message>
+        <source>Failed to replace existing AppImage file.</source>
+        <translation>Failed to replace existing AppImage file.</translation>
+    </message>
+    <message>
+        <source>Auto-install is not supported on this OS.</source>
+        <translation>Auto-install is not supported on this OS.</translation>
+    </message>
 </context>
 <context>
     <name>dfl::RemoteStreamClient</name>

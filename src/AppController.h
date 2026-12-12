@@ -1,5 +1,6 @@
 #pragma once
 
+#include "AutoUpdater.h"
 #include "MdnsDiscovery.h"
 #include "RemoteStreamClient.h"
 #include "VideoCaptureSource.h"
@@ -54,6 +55,20 @@ class AppController : public QObject
     Q_PROPERTY(quint64 rxFrames READ rxFrames NOTIFY telemetryChanged)
     Q_PROPERTY(quint64 droppedFrames READ droppedFrames NOTIFY telemetryChanged)
 
+    // Auto-update
+    Q_PROPERTY(bool updateAvailable READ isUpdateAvailable NOTIFY updateStateChanged)
+    Q_PROPERTY(bool updateForce READ isUpdateForce NOTIFY updateStateChanged)
+    Q_PROPERTY(bool updateBusy READ isUpdateBusy NOTIFY updateStateChanged)
+    Q_PROPERTY(bool updateChecking READ isUpdateChecking NOTIFY updateStateChanged)
+    Q_PROPERTY(bool updateDownloading READ isUpdateDownloading NOTIFY updateStateChanged)
+    Q_PROPERTY(QString latestVersion READ latestVersion NOTIFY updateStateChanged)
+    Q_PROPERTY(QString updateReleaseNotes READ updateReleaseNotes NOTIFY updateStateChanged)
+    Q_PROPERTY(QString updateAssetName READ updateAssetName NOTIFY updateStateChanged)
+    Q_PROPERTY(double updateSizeMb READ updateSizeMb NOTIFY updateStateChanged)
+    Q_PROPERTY(double updateProgress READ updateProgress NOTIFY updateStateChanged)
+    Q_PROPERTY(QString updateStatusText READ updateStatusText NOTIFY updateStateChanged)
+    Q_PROPERTY(bool updateDialogVisible READ isUpdateDialogVisible WRITE setUpdateDialogVisible NOTIFY updateDialogVisibleChanged)
+
 public:
     explicit AppController(QObject *parent = nullptr);
     ~AppController() override;
@@ -96,6 +111,20 @@ public:
     quint64 rxFrames() const { return m_client.mediaStats().rxFrames; }
     quint64 droppedFrames() const { return m_client.mediaStats().droppedFrames; }
 
+    bool isUpdateAvailable() const { return m_updater.isUpdateAvailable(); }
+    bool isUpdateForce() const { return m_updater.isForceUpdate(); }
+    bool isUpdateBusy() const { return m_updater.isBusy(); }
+    bool isUpdateChecking() const { return m_updater.isChecking(); }
+    bool isUpdateDownloading() const { return m_updater.isDownloading(); }
+    QString latestVersion() const { return m_updater.latestVersion(); }
+    QString updateReleaseNotes() const { return m_updater.releaseNotes(m_currentLanguage); }
+    QString updateAssetName() const { return m_updater.assetName(); }
+    double updateSizeMb() const { return static_cast<double>(m_updater.assetSize()) / (1024.0 * 1024.0); }
+    double updateProgress() const { return m_updater.downloadProgress(); }
+    QString updateStatusText() const { return m_updater.statusText(); }
+    bool isUpdateDialogVisible() const { return m_updateDialogVisible; }
+    void setUpdateDialogVisible(bool visible);
+
     Q_INVOKABLE void setLocalVideoSink(QVideoSink *sink);
     Q_INVOKABLE void setRemoteVideoSink(QVideoSink *sink);
 
@@ -114,6 +143,13 @@ public:
     Q_INVOKABLE void selectEffectMode(const QString &mode);
     Q_INVOKABLE void requestKeyframe();
 
+    Q_INVOKABLE void checkForUpdates();
+    Q_INVOKABLE void openUpdateDialog();
+    Q_INVOKABLE void closeUpdateDialog();
+    Q_INVOKABLE void startUpdate();
+    Q_INVOKABLE void cancelUpdateDownload();
+    Q_INVOKABLE void skipUpdateVersion();
+
 signals:
     void languageChanged();
     void discoveredServersChanged();
@@ -124,6 +160,8 @@ signals:
     void captureConfigChanged();
     void capturingChanged();
     void telemetryChanged();
+    void updateStateChanged();
+    void updateDialogVisibleChanged();
 
 private:
     void applyLanguageInternal(const QString &langCode, bool persist);
@@ -135,8 +173,10 @@ private:
     dfl::MdnsDiscovery m_mdns;
     dfl::VideoCaptureSource m_capture;
     dfl::RemoteStreamClient m_client;
+    dfl::AutoUpdater m_updater;
 
     QString m_serverHost = QStringLiteral("127.0.0.1");
     int m_serverPort = 9000;
     int m_bitrateKbps = 4000;
+    bool m_updateDialogVisible = false;
 };

@@ -1,7 +1,16 @@
 cmake_minimum_required(VERSION 3.21)
 
+set(DFL_EFFECTIVE_VERSION "0.1.0")
+if(DEFINED DFL_VERSION_OVERRIDE AND NOT "${DFL_VERSION_OVERRIDE}" STREQUAL "")
+    string(REGEX REPLACE "^v" "" _clean_ver "${DFL_VERSION_OVERRIDE}")
+    string(REGEX MATCH "^[0-9]+\\.[0-9]+\\.[0-9]+" _numeric_ver "${_clean_ver}")
+    if(_numeric_ver)
+        set(DFL_EFFECTIVE_VERSION "${_numeric_ver}")
+    endif()
+endif()
+
 project(DeepFaceLiveRemote
-    VERSION 0.1.0
+    VERSION ${DFL_EFFECTIVE_VERSION}
     DESCRIPTION "Cross-platform C++ and Qt 6 Quick remote H.264 streaming client"
     LANGUAGES CXX
 )
@@ -72,6 +81,8 @@ qt_standard_project_setup(REQUIRES 6.8)
 
 qt_add_executable(DeepFaceLiveRemote
     src/main.cpp
+    src/AutoUpdater.h
+    src/AutoUpdater.cpp
     src/Protocol.h
     src/Protocol.cpp
     src/H264Codec.h
