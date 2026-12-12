@@ -222,6 +222,9 @@ void MdnsDiscovery::runQueryWorker(int durationMs)
                 continue;
             }
             struct sockaddr_in saddr{};
+#ifdef __APPLE__
+            saddr.sin_len = sizeof(struct sockaddr_in);
+#endif
             saddr.sin_family = AF_INET;
             saddr.sin_addr.s_addr = htonl(ip.toIPv4Address());
             saddr.sin_port = 0; // Ephemeral port -> requests fast unicast reply

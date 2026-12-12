@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <limits>
 
 namespace dfl {
 
@@ -137,7 +138,7 @@ void VideoCaptureSource::startPhysicalCamera(const QCameraDevice &device)
 
     // Pick closest matching camera format
     QCameraFormat bestFmt;
-    int bestScore = INT_MAX;
+    int bestScore = std::numeric_limits<int>::max();
     for (const QCameraFormat &fmt : device.videoFormats()) {
         const int dw = std::abs(fmt.resolution().width() - m_width);
         const int dh = std::abs(fmt.resolution().height() - m_height);

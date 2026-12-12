@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=DeepFaceLive Remote
+Comment=LAN H.264 Remote Video Streamer for DeepFaceLive
+Exec=DeepFaceLiveRemote
+Icon=deepfacelive-remote
+Categories=AudioVideo;Video;Network;
+Terminal=false
+StartupNotify=true

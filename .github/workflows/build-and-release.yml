@@ -1,0 +1,369 @@
+name: Build & Package Installers (Windows / macOS / Linux)
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  QT_VERSION: "6.8.3"
+  VCPKG_COMMIT: "9e593bb18ea69cc5095e012465dcd675a822ed0d"
+
+jobs:
+  # ============================================================================
+  # 1. Windows x64 (NSIS Setup .exe + Portable .zip)
+  # ============================================================================
+  windows:
+    name: Windows x64 Installer (.exe & .zip)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Checkout vcpkg at baseline
+        uses: actions/checkout@v4
+        with:
+          repository: microsoft/vcpkg
+          ref: ${{ env.VCPKG_COMMIT }}
+          path: ${{ runner.temp }}/vcpkg
+          fetch-depth: 1
+
+      - name: Cache vcpkg binary archives
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/vcpkg-archives
+          key: vcpkg-win-x64-${{ env.VCPKG_COMMIT }}-${{ hashFiles('vcpkg.json') }}
+
+      - name: Bootstrap vcpkg & ensure NSIS
+        shell: pwsh
+        run: |
+          $vcpkgRoot = "${{ runner.temp }}/vcpkg"
+          & "$vcpkgRoot/bootstrap-vcpkg.bat" -disableMetrics
+          New-Item -ItemType Directory -Path "${{ runner.temp }}/vcpkg-archives" -Force | Out-Null
+          "VCPKG_ROOT=$vcpkgRoot" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "VCPKG_DEFAULT_BINARY_CACHE=${{ runner.temp }}/vcpkg-archives" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+          if (-not (Get-Command makensis -ErrorAction SilentlyContinue)) {
+            $nsisDefault = "C:\Program Files (x86)\NSIS"
+            if (Test-Path "$nsisDefault\makensis.exe") {
+              "$nsisDefault" | Out-File -FilePath $env:GITHUB_PATH -Append
+            } else {
+              choco install nsis -y --no-progress
+              "C:\Program Files (x86)\NSIS" | Out-File -FilePath $env:GITHUB_PATH -Append
+            }
+          }
+
+      - name: Install Qt ${{ env.QT_VERSION }} (MSVC x64 + Multimedia)
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          arch: win64_msvc2022_64
+          modules: qtmultimedia
+          cache: true
+
+      - name: Configure & Build (Release)
+        shell: pwsh
+        run: |
+          cmake --preset windows-vs2022
+          cmake --build --preset windows-vs2022-release --parallel
+
+      - name: Package Windows NSIS Setup (.exe) & Portable (.zip)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path dist -Force | Out-Null
+          cpack --config build/windows-vs2022/CPackConfig.cmake -C Release -G "NSIS;ZIP" -B cpack_out
+          $exe = Get-ChildItem cpack_out -Filter "*.exe" | Select-Object -First 1
+          $zip = Get-ChildItem cpack_out -Filter "*.zip" | Select-Object -First 1
+          if (-not $exe -or -not $zip) { throw "CPack did not produce expected Windows packages" }
+          Move-Item $exe.FullName "dist/DeepFaceLiveRemote-windows-x64-setup.exe" -Force
+          Move-Item $zip.FullName "dist/DeepFaceLiveRemote-windows-x64-portable.zip" -Force
+          Get-ChildItem dist | Format-Table Name, Length -AutoSize
+
+      - name: Upload Windows Installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: DeepFaceLiveRemote-windows-x64
+          path: dist/*
+          if-no-files-found: error
+
+  # ============================================================================
+  # 2. macOS arm64 (Apple Silicon .dmg Disk Image Installer)
+  # ============================================================================
+  macos:
+    name: macOS Installer (.dmg)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          which ninja || brew install ninja
+          which pkg-config || brew install pkg-config
+
+      - name: Checkout vcpkg at baseline
+        uses: actions/checkout@v4
+        with:
+          repository: microsoft/vcpkg
+          ref: ${{ env.VCPKG_COMMIT }}
+          path: ${{ runner.temp }}/vcpkg
+          fetch-depth: 1
+
+      - name: Cache vcpkg binary archives
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/vcpkg-archives
+          key: vcpkg-macos-arm64-${{ env.VCPKG_COMMIT }}-${{ hashFiles('vcpkg.json') }}
+
+      - name: Bootstrap vcpkg
+        run: |
+          VCPKG_ROOT="${{ runner.temp }}/vcpkg"
+          "$VCPKG_ROOT/bootstrap-vcpkg.sh" -disableMetrics
+          mkdir -p "${{ runner.temp }}/vcpkg-archives"
+          echo "VCPKG_ROOT=$VCPKG_ROOT" >> "$GITHUB_ENV"
+          echo "VCPKG_DEFAULT_BINARY_CACHE=${{ runner.temp }}/vcpkg-archives" >> "$GITHUB_ENV"
+
+      - name: Install Qt ${{ env.QT_VERSION }} (macOS + Multimedia)
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          arch: clang_64
+          modules: qtmultimedia
+          cache: true
+
+      - name: Configure & Build (Release)
+        run: |
+          cmake --preset macos-release
+          cmake --build --preset macos-release --parallel
+
+      - name: Deploy .app Bundle & Create .dmg Installer
+        run: |
+          cmake --install build/macos-release --prefix stage_macos
+          APP_BUNDLE="$(find stage_macos -maxdepth 2 -name '*.app' | head -n 1)"
+          if [ -z "$APP_BUNDLE" ]; then
+            echo "ERROR: .app bundle not found in stage_macos"
+            exit 1
+          fi
+          echo "Found bundle: $APP_BUNDLE"
+
+          if [ ! -d "$APP_BUNDLE/Contents/Frameworks/QtCore.framework" ]; then
+            macdeployqt "$APP_BUNDLE" -qmldir="$PWD/qml" -always-overwrite
+          fi
+
+          # Ad-hoc sign frameworks & bundle (required on Apple Silicon macOS)
+          codesign --force --deep --sign - "$APP_BUNDLE"
+
+          mkdir -p dmg_stage dist
+          cp -R "$APP_BUNDLE" dmg_stage/
+          ln -s /Applications dmg_stage/Applications
+          hdiutil create \
+            -volname "DeepFaceLive Remote" \
+            -srcfolder dmg_stage \
+            -ov -format UDZO \
+            dist/DeepFaceLiveRemote-macos-arm64.dmg
+          ls -lh dist/
+
+      - name: Upload macOS Installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: DeepFaceLiveRemote-macos-arm64
+          path: dist/*.dmg
+          if-no-files-found: error
+
+  # ============================================================================
+  # 3. Linux x64 (Debian/Ubuntu .deb Installer & Universal .AppImage)
+  # ============================================================================
+  linux:
+    name: Linux x64 Installer (.deb & .AppImage)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            ninja-build pkg-config nasm patchelf file desktop-file-utils \
+            libgl1-mesa-dev libxkbcommon-dev libxkbcommon-x11-dev \
+            libxcb-cursor-dev libxcb-icccm4-dev libxcb-image0-dev \
+            libxcb-keysyms1-dev libxcb-randr0-dev libxcb-render-util0-dev \
+            libxcb-shape0-dev libxcb-xinerama0-dev libxcb-xfixes0-dev \
+            libpulse-dev libasound2-dev
+
+      - name: Checkout vcpkg at baseline
+        uses: actions/checkout@v4
+        with:
+          repository: microsoft/vcpkg
+          ref: ${{ env.VCPKG_COMMIT }}
+          path: ${{ runner.temp }}/vcpkg
+          fetch-depth: 1
+
+      - name: Cache vcpkg binary archives
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/vcpkg-archives
+          key: vcpkg-linux-x64-${{ env.VCPKG_COMMIT }}-${{ hashFiles('vcpkg.json') }}
+
+      - name: Bootstrap vcpkg
+        run: |
+          VCPKG_ROOT="${{ runner.temp }}/vcpkg"
+          "$VCPKG_ROOT/bootstrap-vcpkg.sh" -disableMetrics
+          mkdir -p "${{ runner.temp }}/vcpkg-archives"
+          echo "VCPKG_ROOT=$VCPKG_ROOT" >> "$GITHUB_ENV"
+          echo "VCPKG_DEFAULT_BINARY_CACHE=${{ runner.temp }}/vcpkg-archives" >> "$GITHUB_ENV"
+
+      - name: Install Qt ${{ env.QT_VERSION }} (Linux GCC x64 + Multimedia)
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          arch: linux_gcc_64
+          modules: qtmultimedia
+          cache: true
+
+      - name: Configure & Build (Release)
+        run: |
+          cmake --preset linux-release
+          cmake --build --preset linux-release --parallel
+
+      - name: Package Linux .AppImage & Self-Contained .deb
+        run: |
+          set -euo pipefail
+          QT_ROOT="$(dirname "$(dirname "$(dirname "$Qt6_DIR")")")"
+          echo "Using QT_ROOT=$QT_ROOT"
+
+          # 1. Stage self-contained AppDir
+          mkdir -p AppDir/usr/bin AppDir/usr/lib AppDir/usr/plugins AppDir/usr/qml
+          cp build/linux-release/DeepFaceLiveRemote AppDir/usr/bin/
+          cp packaging/deepfacelive-remote.desktop AppDir/
+          cp packaging/deepfacelive-remote.svg AppDir/
+
+          # Copy essential Qt6 plugins
+          for pdir in platforms xcbglintegrations wayland-decoration-client wayland-graphics-integration-client multimedia imageformats iconengines tls networkinformation; do
+            if [ -d "$QT_ROOT/plugins/$pdir" ]; then
+              cp -a "$QT_ROOT/plugins/$pdir" AppDir/usr/plugins/
+            fi
+          done
+
+          # Copy required QML runtime modules
+          for qdir in QtQuick QtQml QtMultimedia QtCore QML; do
+            if [ -d "$QT_ROOT/qml/$qdir" ]; then
+              cp -a "$QT_ROOT/qml/$qdir" AppDir/usr/qml/
+            fi
+          done
+
+          # Resolve and copy all Qt/FFmpeg shared libraries referenced by binary, plugins & QML modules
+          export LD_LIBRARY_PATH="$QT_ROOT/lib:${LD_LIBRARY_PATH:-}"
+          find AppDir/usr/bin AppDir/usr/plugins AppDir/usr/qml -type f \( -executable -o -name "*.so*" \) | while read -r target; do
+            ldd "$target" 2>/dev/null | awk '/=> \// {print $3}' | while read -r dep; do
+              case "$dep" in
+                "$QT_ROOT"/* | */libicu* | */libxkbcommon* | */libxcb-cursor* )
+                  cp -Ln "$dep" AppDir/usr/lib/ 2>/dev/null || true
+                  ;;
+              esac
+            done
+          done
+          # Ensure core Qt6 & bundled FFmpeg libs from QT_ROOT/lib are present
+          cp -a "$QT_ROOT"/lib/libQt6*.so* AppDir/usr/lib/ 2>/dev/null || true
+          cp -a "$QT_ROOT"/lib/libav*.so* AppDir/usr/lib/ 2>/dev/null || true
+          cp -a "$QT_ROOT"/lib/libsw*.so* AppDir/usr/lib/ 2>/dev/null || true
+          cp -a "$QT_ROOT"/lib/libicu*.so* AppDir/usr/lib/ 2>/dev/null || true
+
+          cat > AppDir/usr/bin/qt.conf << 'EOF'
+          [Paths]
+          Prefix = ..
+          Plugins = plugins
+          Imports = qml
+          Qml2Imports = qml
+          EOF
+
+          cat > AppDir/AppRun << 'EOF'
+          #!/bin/sh
+          HERE="$(dirname "$(readlink -f "${0}")")"
+          export LD_LIBRARY_PATH="${HERE}/usr/lib:${LD_LIBRARY_PATH:-}"
+          export QT_PLUGIN_PATH="${HERE}/usr/plugins"
+          export QML2_IMPORT_PATH="${HERE}/usr/qml"
+          exec "${HERE}/usr/bin/DeepFaceLiveRemote" "$@"
+          EOF
+          chmod +x AppDir/AppRun
+
+          mkdir -p dist
+
+          # 2. Build Universal .AppImage using appimagetool (FUSE-free mode)
+          curl -fsSL -o appimagetool "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
+          chmod +x appimagetool
+          APPIMAGE_EXTRACT_AND_RUN=1 ARCH=x86_64 ./appimagetool AppDir dist/DeepFaceLiveRemote-linux-x86_64.AppImage
+
+          # 3. Build Self-Contained Debian/Ubuntu .deb Installer
+          VERSION="$(grep -E 'VERSION [0-9]+\.[0-9]+\.[0-9]+' CMakeLists.txt | head -n1 | awk '{print $2}')"
+          mkdir -p deb_pkg/DEBIAN deb_pkg/opt/DeepFaceLiveRemote deb_pkg/usr/bin deb_pkg/usr/share/applications deb_pkg/usr/share/icons/hicolor/scalable/apps
+          cp -a AppDir/usr/* deb_pkg/opt/DeepFaceLiveRemote/
+          cp packaging/deepfacelive-remote.svg deb_pkg/usr/share/icons/hicolor/scalable/apps/
+
+          cat > deb_pkg/usr/bin/deepfacelive-remote << 'EOF'
+          #!/bin/sh
+          export LD_LIBRARY_PATH="/opt/DeepFaceLiveRemote/lib:${LD_LIBRARY_PATH:-}"
+          export QT_PLUGIN_PATH="/opt/DeepFaceLiveRemote/plugins"
+          export QML2_IMPORT_PATH="/opt/DeepFaceLiveRemote/qml"
+          exec /opt/DeepFaceLiveRemote/bin/DeepFaceLiveRemote "$@"
+          EOF
+          chmod 0755 deb_pkg/usr/bin/deepfacelive-remote
+
+          sed 's|Exec=DeepFaceLiveRemote|Exec=/usr/bin/deepfacelive-remote|' packaging/deepfacelive-remote.desktop \
+            > deb_pkg/usr/share/applications/deepfacelive-remote.desktop
+
+          cat > deb_pkg/DEBIAN/control << EOF
+          Package: deepfacelive-remote
+          Version: ${VERSION}
+          Section: video
+          Priority: optional
+          Architecture: amd64
+          Depends: libc6, libgl1, libx11-6, libxcb1, libpulse0
+          Maintainer: wzsg <754649+wzsg@users.noreply.github.com>
+          Description: Cross-platform LAN H.264 Remote Video Streamer for DeepFaceLive
+          EOF
+
+          dpkg-deb --build --root-owner-group deb_pkg dist/DeepFaceLiveRemote-linux-amd64.deb
+          ls -lh dist/
+
+      - name: Upload Linux Installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: DeepFaceLiveRemote-linux-x64
+          path: |
+            dist/*.AppImage
+            dist/*.deb
+          if-no-files-found: error
+
+  # ============================================================================
+  # 4. Automatic GitHub Release on Version Tags (v*)
+  # ============================================================================
+  release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, macos, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all platform installers
+        uses: actions/download-artifact@v4
+        with:
+          path: release_assets
+          merge-multiple: true
+
+      - name: List release assets
+        run: ls -lh release_assets/
+
+      - name: Create GitHub Release & Upload Installers
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release_assets/*
+          generate_release_notes: true

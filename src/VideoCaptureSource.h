@@ -9,6 +9,7 @@
 #include <QTimer>
 #include <QVideoFrame>
 #include <QVideoSink>
+#include <memory>
 #include <vector>
 
 namespace dfl {

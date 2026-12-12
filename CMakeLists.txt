@@ -12,6 +12,8 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(DFL_DEPLOY_ON_BUILD "Run windeployqt after building on Windows" ON)
 
+find_package(Threads REQUIRED)
+
 find_package(Qt6 6.8 REQUIRED COMPONENTS
     Core
     Gui
@@ -86,7 +88,10 @@ qt_add_resources(DeepFaceLiveRemote "app_i18n"
 
 target_include_directories(DeepFaceLiveRemote PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
+)
+target_include_directories(DeepFaceLiveRemote SYSTEM PRIVATE
     "${MDNS_INCLUDE_DIRS}"
+    "${OPENH264_INCLUDE_DIRS}"
 )
 
 target_compile_definitions(DeepFaceLiveRemote PRIVATE
@@ -100,6 +105,7 @@ target_compile_options(DeepFaceLiveRemote PRIVATE
 )
 
 target_link_libraries(DeepFaceLiveRemote PRIVATE
+    Threads::Threads
     Qt6::Core
     Qt6::Gui
     Qt6::Network
@@ -109,10 +115,13 @@ target_link_libraries(DeepFaceLiveRemote PRIVATE
     nlohmann_json::nlohmann_json
     openh264_imported
     $<$<PLATFORM_ID:Windows>:ws2_32 iphlpapi>
+    $<$<PLATFORM_ID:Linux>:dl m>
 )
 
 set_target_properties(DeepFaceLiveRemote PROPERTIES
     MACOSX_BUNDLE TRUE
+    MACOSX_BUNDLE_GUI_IDENTIFIER "com.deepfacelive.remote"
+    MACOSX_BUNDLE_BUNDLE_NAME "DeepFaceLive Remote"
     MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}
     MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}
     WIN32_EXECUTABLE TRUE
@@ -145,9 +154,49 @@ install(TARGETS DeepFaceLiveRemote
     LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
 )
 
+# Bundle OpenH264 runtime DLL on Windows during `cmake --install` / CPack
+if(WIN32)
+    get_filename_component(_openh264_lib_dir "${OPENH264_LIBRARY_RELEASE}" DIRECTORY)
+    get_filename_component(_openh264_prefix "${_openh264_lib_dir}" DIRECTORY)
+    file(GLOB _openh264_dlls "${_openh264_prefix}/bin/openh264*.dll")
+    if(_openh264_dlls)
+        install(FILES ${_openh264_dlls} DESTINATION "${CMAKE_INSTALL_BINDIR}")
+    endif()
+endif()
+
+if(UNIX AND NOT APPLE)
+    install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/packaging/deepfacelive-remote.desktop"
+            DESTINATION "${CMAKE_INSTALL_DATADIR}/applications")
+    install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/packaging/deepfacelive-remote.svg"
+            DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps")
+endif()
+
 qt_generate_deploy_qml_app_script(
     TARGET DeepFaceLiveRemote
     OUTPUT_SCRIPT deploy_script
     NO_UNSUPPORTED_PLATFORM_ERROR
 )
 install(SCRIPT "${deploy_script}")
+
+# ===================== CPack Installer Configuration =====================
+set(CPACK_PACKAGE_NAME "DeepFaceLiveRemote")
+set(CPACK_PACKAGE_VENDOR "DeepFaceLive")
+set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "DeepFaceLive Remote - LAN H.264 Streamer")
+set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
+set(CPACK_PACKAGE_INSTALL_DIRECTORY "DeepFaceLiveRemote")
+set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE")
+set(CPACK_PACKAGE_EXECUTABLES "DeepFaceLiveRemote" "DeepFaceLive Remote")
+set(CPACK_CREATE_DESKTOP_LINKS "DeepFaceLiveRemote")
+
+# NSIS Windows Setup Wizard options
+set(CPACK_NSIS_DISPLAY_NAME "DeepFaceLive Remote")
+set(CPACK_NSIS_PACKAGE_NAME "DeepFaceLive Remote")
+set(CPACK_NSIS_ENABLE_UNINSTALL_BEFORE_INSTALL ON)
+set(CPACK_NSIS_CREATE_ICONS_EXTRA
+    "CreateShortCut '$DESKTOP\\\\DeepFaceLive Remote.lnk' '$INSTDIR\\\\bin\\\\DeepFaceLiveRemote.exe'"
+)
+set(CPACK_NSIS_DELETE_ICONS_EXTRA
+    "Delete '$DESKTOP\\\\DeepFaceLive Remote.lnk'"
+)
+
+include(CPack)
