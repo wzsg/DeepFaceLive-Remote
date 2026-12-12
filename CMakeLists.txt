@@ -1,0 +1,97 @@
+cmake_minimum_required(VERSION 3.21)
+
+project(DeepFaceLiveRemote
+    VERSION 0.1.0
+    DESCRIPTION "Cross-platform C++ and Qt 6 Quick application"
+    LANGUAGES CXX
+)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+option(DFL_DEPLOY_ON_BUILD "Run windeployqt after building on Windows" ON)
+
+find_package(Qt6 6.8 REQUIRED COMPONENTS
+    Quick
+    QuickControls2
+)
+
+qt_standard_project_setup(REQUIRES 6.8)
+
+qt_add_executable(DeepFaceLiveRemote
+    src/main.cpp
+)
+
+set_source_files_properties(qml/Main.qml PROPERTIES
+    QT_RESOURCE_ALIAS Main.qml
+)
+
+qt_add_qml_module(DeepFaceLiveRemote
+    URI DeepFaceLive.Remote
+    VERSION 1.0
+    QML_FILES
+        qml/Main.qml
+    SOURCES
+        src/AppController.h
+        src/AppController.cpp
+)
+
+target_include_directories(DeepFaceLiveRemote PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/src"
+)
+
+target_compile_definitions(DeepFaceLiveRemote PRIVATE
+    APP_VERSION="${PROJECT_VERSION}"
+)
+
+target_compile_options(DeepFaceLiveRemote PRIVATE
+    $<$<CXX_COMPILER_ID:MSVC>:/W4 /utf-8>
+    $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -Wpedantic>
+)
+
+target_link_libraries(DeepFaceLiveRemote PRIVATE
+    Qt6::Quick
+    Qt6::QuickControls2
+)
+
+set_target_properties(DeepFaceLiveRemote PROPERTIES
+    MACOSX_BUNDLE TRUE
+    MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}
+    MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}
+    WIN32_EXECUTABLE TRUE
+)
+
+# Optional post-build runtime deployment on Windows so the executable runs directly from the build folder.
+if(WIN32 AND DFL_DEPLOY_ON_BUILD)
+    get_target_property(_qmake_executable Qt6::qmake IMPORTED_LOCATION)
+    if(_qmake_executable)
+        get_filename_component(_qt_bin_dir "${_qmake_executable}" DIRECTORY)
+        find_program(WINDEPLOYQT_EXECUTABLE windeployqt HINTS "${_qt_bin_dir}")
+        if(WINDEPLOYQT_EXECUTABLE)
+            add_custom_command(TARGET DeepFaceLiveRemote POST_BUILD
+                COMMAND "${WINDEPLOYQT_EXECUTABLE}"
+                    --qmldir "${CMAKE_CURRENT_SOURCE_DIR}/qml"
+                    --no-translations
+                    --no-compiler-runtime
+                    "$<TARGET_FILE:DeepFaceLiveRemote>"
+                COMMENT "Deploying Qt Quick runtime for DeepFaceLiveRemote..."
+            )
+        endif()
+    endif()
+endif()
+
+include(GNUInstallDirs)
+
+install(TARGETS DeepFaceLiveRemote
+    BUNDLE  DESTINATION .
+    RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
+    LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
+)
+
+qt_generate_deploy_qml_app_script(
+    TARGET DeepFaceLiveRemote
+    OUTPUT_SCRIPT deploy_script
+    NO_UNSUPPORTED_PLATFORM_ERROR
+)
+install(SCRIPT "${deploy_script}")

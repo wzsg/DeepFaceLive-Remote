@@ -1,0 +1,40 @@
+# Build artifacts
+/build/
+/out/
+/cmake-build-*/
+vcpkg_installed/
+compile_commands.json
+
+# Local CMake user presets
+CMakeUserPresets.json
+
+# Compiled binaries and libraries
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.so.*
+*.dylib
+*.dll
+*.exe
+*.pdb
+*.ilk
+*.exp
+
+# IDE and editor files
+/.vs/
+/.vscode/
+/.idea/
+/.cache/
+*.user
+*.suo
+*.sln
+*.vcxproj*
+*.pro.user*
+CMakeLists.txt.user*
+
+# OS generated files
+.DS_Store
+Thumbs.db
+Desktop.ini
